@@ -30,10 +30,10 @@ Then place `<IntroScrollFilm />` at the top of the page and `<BakingToFabSection
 
 ### Prologue (`src/components/intro/IntroScrollFilm.tsx`)
 
-Scroll-to-play film from the Blender render (`full_preview_v1.mp4`, 514 frames, 960×540) packed into 4×4 WebP atlases in `public/intro/`. Scroll drives the frame on a canvas: card zooms out → pause with the question → sand dissolve → Spruce Pine → pause with marker and caption → blur into the furnace film. To swap in a higher-resolution render, rebuild the atlases:
+Scroll-to-play film from the Blender render (`full_preview_v1.mp4`, 514 frames, 960×540) as 514 single WebP frames in `public/intro/frames/` (only frames near the playhead are decoded, see `src/lib/frameStore.ts`). Scroll drives the frame on a canvas: card zooms out → pause with the question → sand dissolve → Spruce Pine → pause with marker and caption → blur into the furnace film. To swap in a higher-resolution render, rebuild the frames:
 
 ```bash
-ffmpeg -i render.mp4 -vf "tile=4x4" -c:v libwebp -quality 62 public/intro/atlas%02d.webp
+ffmpeg -i render.mp4 -c:v libwebp -quality 72 -start_number 0 public/intro/frames/f%03d.webp
 ```
 
 and update `FW`, `FH`, `FRAMES`, `CARD`, `END` at the top of the component.
@@ -54,17 +54,17 @@ and update `FW`, `FH`, `FRAMES`, `CARD`, `END` at the top of the component.
 | `StageLightbox` | Large player, full text, facts, prev/next, keyboard (Esc, ←, →) |
 | `MiniWorldMap` | Map zoomed to the stage's sites, countries highlighted |
 
-## Clips
+## Third-party videos
 
-Cut (with permission) from SK siltron, "300mm Silicon Wafer Manufacturing Process", and ABC Science, "How Silicon Is Made". 1280×720, H.264, no audio.
+No third-party footage is copied into this project. The smelting chapter and the five wafer stages embed the original videos through YouTube's official player (privacy-enhanced `youtube-nocookie.com`), starting at the relevant moment, with a "Watch the original on YouTube" link under each player (`src/components/ui/YouTubeEmbed.tsx`). Following YouTube's embed rules, nothing is drawn over a player, controls stay visible, only one player autoplays (muted, once half of it is on screen), and players are at least 200×200 px.
 
-| File | Source | Time |
-| --- | --- | --- |
-| melting.mp4 | ABC Science | 0:36–0:40, 1:07–1:15, 2:21–2:25, 2:32–2:35, 3:30–3:39 (0.6 s crossfades) |
-| step-1.mp4 | SK siltron | 0:04–0:14 |
-| step-2.mp4 | SK siltron | 0:15–0:24 |
-| step-3.mp4 | SK siltron | 0:42–0:49, 0:59–1:01, 1:04–1:06 |
-| step-4.mp4 | SK siltron | 1:14–1:20, 2:06–2:07, 1:32–1:35 |
-| step-5.mp4 | SK siltron | 3:24–3:27, 3:27–3:32, 3:55–3:58 |
+| Where | Original video | Channel | Start–end |
+| --- | --- | --- | --- |
+| 02 Smelting | [How Silicon Is Made, Extreme Jobs](https://www.youtube.com/watch?v=5eVsQSn_EWc) | ABC Science | 0:36–1:15 |
+| Stage 01 Polysilicon | [300mm Silicon Wafer Manufacturing Process](https://www.youtube.com/watch?v=jnnXZa_hWq4) | Semiconductor | 0:04–0:14 |
+| Stage 02 Crystal growth | same | | 0:15–0:24 |
+| Stage 03 Grinding & slicing | same | | 0:42–1:06 |
+| Stage 04 Lapping & polishing | same | | 1:14–1:35 |
+| Stage 05 Inspection & packing | same | | 3:24–3:58 |
 
-Mobile layout is not included yet. Tune pause length (`HOLD`), station spacing (`GAP`) and scroll length in `CircuitProcessMap.tsx`.
+The prologue film (GPU card, sand, Spruce Pine) is the author's own Blender render.

@@ -176,13 +176,17 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
     place(smooth.get());
   }, [size.w, size.h, d]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useMotionValueEvent(scrollYProgress, 'change', (p) => {
-    // index 0 is the chapter label (no card); stations follow
+  // which stop are we resting at? index 0 is the chapter label (no card); stations follow.
+  // Recomputed from both scroll sources: after a jump, the two may update in either order.
+  const updateStop = () => {
+    const p = scrollYProgress.get();
     const j = entry.get() < 1 ? -1 : stops.findIndex((st) => p >= st - HOLD - 0.012 && p <= st + HOLD + 0.02);
     const next = j > 0 ? j - 1 : null;
     setActive((prev) => (prev === next ? prev : next));
     setAtLabel((prev) => (prev === (j === 0) ? prev : j === 0));
-  });
+  };
+  useMotionValueEvent(scrollYProgress, 'change', updateStop);
+  useMotionValueEvent(entry, 'change', updateStop);
   useMotionValueEvent(smooth, 'change', (f) => {
     const k = fractions.filter((fr) => f >= fr - 0.003).length;
     setLit((prev) => (prev === k ? prev : k));
@@ -401,9 +405,9 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
               <motion.div
                 key={steps[active].id}
                 className="absolute top-1/2 w-[min(540px,44%)]"
-                initial={{ opacity: 0, x: sides[active] === 'right' ? 48 : -48, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, x: sides[active] === 'right' ? 24 : -24, filter: 'blur(4px)' }}
+                initial={{ opacity: 0, x: sides[active] === 'right' ? 48 : -48 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: sides[active] === 'right' ? 24 : -24 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   y: '-50%',

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import type { FabStep } from '../../data/processSteps';
+import YouTubeEmbed, { VideoCredit } from '../ui/YouTubeEmbed';
 import MiniWorldMap from './MiniWorldMap';
 
 type Props = {
@@ -28,7 +29,7 @@ export default function StageLightbox({ steps, index, onClose, onNavigate }: Pro
       if (e.key === 'ArrowRight' && index! < steps.length - 1) onNavigate(index! + 1);
       if (e.key === 'ArrowLeft' && index! > 0) onNavigate(index! - 1);
       if (e.key === 'Tab' && panelRef.current) {
-        const f = panelRef.current.querySelectorAll<HTMLElement>('button, video[controls], a[href]');
+        const f = panelRef.current.querySelectorAll<HTMLElement>('button, iframe, a[href]');
         if (!f.length) return;
         const first = f[0], last = f[f.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -67,24 +68,10 @@ export default function StageLightbox({ steps, index, onClose, onNavigate }: Pro
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="relative grid max-h-[92vh] w-full max-w-6xl grid-cols-1 overflow-auto rounded-2xl border border-[rgba(56,189,248,0.3)] bg-zinc-950/90 shadow-[0_40px_140px_-30px_rgba(56,189,248,0.4)] outline-none lg:grid-cols-[1.6fr_1fr]"
           >
-            <div className="relative bg-black">
-              <AnimatePresence mode="wait">
-                <motion.video
-                  key={step.id}
-                  className="aspect-video h-full w-full object-cover"
-                  src={step.video}
-                  poster={step.poster}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  controls
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                />
-              </AnimatePresence>
+            <div className="relative self-start bg-black p-0">
+              {/* original video in YouTube's own player; keyed so it reloads per stage */}
+              <YouTubeEmbed key={step.id} clip={step.clip} />
+              <VideoCredit clip={step.clip} className="px-4 py-3" />
             </div>
 
             <div className="flex flex-col gap-5 p-6 md:p-8">

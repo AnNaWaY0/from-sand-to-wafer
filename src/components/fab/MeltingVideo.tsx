@@ -2,50 +2,42 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 import type { MeltingIntro } from '../../data/processSteps';
 import Caption from '../ui/Caption';
+import YouTubeEmbed, { VideoCredit } from '../ui/YouTubeEmbed';
 
 type Props = { intro: MeltingIntro };
 
 /**
- * Full-bleed furnace film. No frame: the page background melts into the video at
- * the top and sides, the bottom fades to near-black and carries the text.
- * A molten trace leaves the bottom edge and continues into the next part.
+ * Smelting chapter: caption on the left, the original ABC Science film on the right in
+ * YouTube's own player (nothing drawn over it). A molten glow sits behind the player
+ * and a molten trace leaves the bottom edge into the wafer line.
  */
 export default function MeltingVideo({ intro }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  // entering: fade + slow zoom-out; leaving: slight push-in and dim
-  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.14, 1, 1.06]);
-  const opacity = useTransform(scrollYProgress, [0, 0.32, 0.72, 1], [0, 1, 1, 0.35]);
-  const textY = useTransform(scrollYProgress, [0.3, 0.5, 0.75, 1], [40, 0, 0, -60]);
-  const textOpacity = useTransform(scrollYProgress, [0.3, 0.45, 0.75, 0.92], [0, 1, 1, 0]);
+  const rise = useTransform(scrollYProgress, [0.2, 0.5, 0.8, 1], [60, 0, 0, -40]);
+  const fade = useTransform(scrollYProgress, [0.2, 0.42, 0.8, 0.95], [0, 1, 1, 0.2]);
+  const glow = useTransform(scrollYProgress, [0.2, 0.5, 0.9], [0.2, 1, 0.4]);
   const stub = useTransform(scrollYProgress, [0.45, 0.62], [0, 1]);
 
   return (
-    <div ref={ref} id="smelting" data-snap data-guide="intro route" className="relative h-screen min-h-[640px] w-full overflow-hidden">
-      <motion.video
-        style={{ scale, opacity }}
-        className="absolute inset-0 h-full w-full object-cover"
-        src={intro.video}
-        poster={intro.poster}
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        aria-label="Submerged arc furnace: glowing charge, tapping and pouring liquid silicon"
+    <div ref={ref} id="smelting" data-snap data-guide="intro route" className="relative flex h-screen min-h-[640px] w-full items-center overflow-hidden">
+      {/* furnace glow behind the player */}
+      <motion.div
+        aria-hidden
+        style={{ opacity: glow }}
+        className="pointer-events-none absolute right-[-10%] top-1/2 h-[90vh] w-[70vw] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(249,115,22,0.28),rgba(249,115,22,0.06)_60%,transparent)] blur-2xl"
       />
+      <div className="tech-grid pointer-events-none absolute inset-0 opacity-30 [mask-image:radial-gradient(60%_60%_at_60%_50%,#000,transparent)]" />
 
-      {/* background flows into the film: top, sides, bottom */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-gradient-to-b from-ink via-ink/70 to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-[22%] bg-gradient-to-r from-ink via-ink/60 to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-[22%] bg-gradient-to-l from-ink via-ink/60 to-transparent" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_70%_at_50%_45%,transparent_45%,rgba(9,9,11,0.85)_100%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-ink via-ink/70 to-transparent" />
+      <motion.div style={{ y: rise, opacity: fade }} className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-6 lg:grid-cols-[minmax(0,384px)_1fr] lg:gap-14">
+        <Caption tone="molten" kicker={intro.kicker} title={intro.title} body={intro.body} specs={intro.specs} />
 
-      {/* quiet editorial caption, bottom-left */}
-      <motion.div style={{ y: textY, opacity: textOpacity }} className="absolute inset-x-0 bottom-[12vh]">
-        <div className="mx-auto max-w-6xl px-6">
-          <Caption tone="molten" kicker={intro.kicker} title={intro.title} body={intro.body} specs={intro.specs} />
+        <div>
+          {/* frame sits around the player, never over it */}
+          <div className="rounded-2xl border border-molten/25 p-1.5 shadow-[0_40px_120px_-40px_rgba(249,115,22,0.55)]">
+            <YouTubeEmbed clip={intro.clip} autoplay className="rounded-xl" />
+          </div>
+          <VideoCredit clip={intro.clip} className="mt-3" />
         </div>
       </motion.div>
 
