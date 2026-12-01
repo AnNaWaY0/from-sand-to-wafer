@@ -43,9 +43,12 @@ export default function ChapterRail() {
     };
   }, []);
 
+  // jump straight to the chapter's key point: no smooth scroll, so the films in between are skipped, not played
   const go = (id: string) => {
     const el = document.getElementById(id);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: 'smooth' });
+    if (!el) return;
+    window.dispatchEvent(new Event('guide:cancel'));
+    window.scrollTo({ top: Math.round(el.getBoundingClientRect().top + window.scrollY), behavior: 'instant' });
   };
 
   return (

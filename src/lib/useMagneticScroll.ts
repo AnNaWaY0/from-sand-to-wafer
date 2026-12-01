@@ -1,11 +1,6 @@
 import { animate } from 'framer-motion';
 import { useEffect } from 'react';
-
-declare global {
-  interface Window {
-    __guidedScroll?: boolean;
-  }
-}
+import { inGuideZone } from './useGuidedScroll';
 
 /**
  * "Magnetic" scroll: when the reader stops scrolling close to a story point
@@ -33,6 +28,8 @@ export function useMagneticScroll({ radius = 0.3, idle = 160, duration = 0.8 } =
       if (gliding || window.__guidedScroll) return;
       if (document.body.style.overflow === 'hidden') return; // a modal is open
       const y = window.scrollY;
+      // mid-film the guided scroll owns the page: a reader who paused there stays put
+      if (inGuideZone(y)) return;
       const vh = window.innerHeight;
       let best: number | null = null;
       // only pull forward in the direction the reader was going (never yank them back)
@@ -72,6 +69,7 @@ export function useMagneticScroll({ radius = 0.3, idle = 160, duration = 0.8 } =
     window.addEventListener('wheel', onInput, { passive: true });
     window.addEventListener('touchstart', onInput, { passive: true });
     window.addEventListener('keydown', onInput);
+    window.addEventListener('guide:cancel', stop);
     return () => {
       window.clearTimeout(timer);
       stop();
@@ -79,6 +77,7 @@ export function useMagneticScroll({ radius = 0.3, idle = 160, duration = 0.8 } =
       window.removeEventListener('wheel', onInput);
       window.removeEventListener('touchstart', onInput);
       window.removeEventListener('keydown', onInput);
+      window.removeEventListener('guide:cancel', stop);
     };
   }, [radius, idle, duration]);
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { kicker } from '../../data/chapters';
 import { FrameStore } from '../../lib/frameStore';
 import Caption from '../ui/Caption';
+import SprucePineMap from './SprucePineMap';
 
 // Rendered Blender film as an image sequence (public/intro/frames/f000.webp …), 960×540.
 const FRAMES = 514;
@@ -10,7 +11,6 @@ const FW = 960;
 const FH = 540;
 const CARD = 216; // card faces the camera, just before it turns to sand
 const END = 511; // landscape almost fully revealed
-const MARK = { x: 0.33, y: 0.68 }; // the quarry, as a share of the frame
 
 // Scroll timeline (0..1 over the whole pinned stretch)
 const T = { card: 0.3, cardOut: 0.37, land: 0.8, landOut: 0.87 };
@@ -43,15 +43,18 @@ export default function IntroScrollFilm() {
   const want = useRef(0);
   const dir = useRef(1);
   const rafId = useRef(0);
-  const [box, setBox] = useState({ w: 1440, h: 900, dx: 0, dy: 0, dw: 1440, dh: 810 });
   const [phase, setPhase] = useState<'start' | 'card' | 'move' | 'land' | 'out'>('start');
 
   const { scrollYProgress: p } = useScroll({ target: outerRef, offset: ['start start', 'end end'] });
   const rawFrame = useTransform(p, [0, T.card, T.cardOut, T.land, 1], [0, CARD, CARD, END, END]);
   const frame = useSpring(rawFrame, { stiffness: 180, damping: 34, mass: 0.6 });
+  // a jump (chapter rail) lands on its frame at once instead of fast-forwarding the film
+  useMotionValueEvent(rawFrame, 'change', (v) => {
+    if (Math.abs(v - frame.get()) > 48) frame.jump(v);
+  });
 
   // exit: blur + fade into the page
-  const blur = useTransform(p, [T.landOut + 0.02, 1], [0, 26]);
+  const blur = useTransform(p, [T.landOut + 0.02, 1], [0, 12]);
   const filter = useTransform(blur, (b) => (b < 0.3 ? 'none' : `blur(${b.toFixed(1)}px)`));
   const filmOpacity = useTransform(p, [T.landOut + 0.02, 0.985], [1, 0]);
   // while the card faces the viewer the film steps back and to the right, leaving room for the question
@@ -97,21 +100,6 @@ export default function IntroScrollFilm() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // marker placement follows the cover-fit of the canvas
-  useEffect(() => {
-    const fit = () => {
-      const c = canvasRef.current;
-      if (!c) return;
-      const w = c.clientWidth;
-      const h = c.clientHeight;
-      const s = Math.max(w / FW, h / FH);
-      setBox({ w, h, dw: FW * s, dh: FH * s, dx: (w - FW * s) / 2, dy: (h - FH * s) / 2 });
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
-
   useMotionValueEvent(frame, 'change', (f) => {
     const k = Math.max(0, Math.min(FRAMES - 1, Math.round(f)));
     if (k === want.current) return;
@@ -124,9 +112,6 @@ export default function IntroScrollFilm() {
       v < T.card - 0.02 ? 'start' : v < T.cardOut ? 'card' : v < T.land - 0.01 ? 'move' : v < T.landOut + 0.02 ? 'land' : 'out';
     setPhase((prev) => (prev === next ? prev : next));
   });
-
-  const mx = box.dx + MARK.x * box.dw;
-  const my = box.dy + MARK.y * box.dh;
 
   return (
     <div ref={outerRef} className="relative" style={{ height: `${LEN}vh` }}>
@@ -143,39 +128,6 @@ export default function IntroScrollFilm() {
           <div className="pointer-events-none absolute inset-y-0 right-0 w-[18%] bg-gradient-to-l from-ink to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-ink via-ink/50 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-ink via-ink/50 to-transparent" />
-
-          {/* location marker on the quarry */}
-          <motion.div
-            className="pointer-events-none absolute"
-            style={{ left: mx, top: my }}
-            initial={false}
-            animate={{ opacity: phase === 'land' ? 1 : 0, scale: phase === 'land' ? 1 : 0.6 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <svg width="300" height="190" viewBox="0 0 300 190" className="absolute" style={{ left: -130, top: -176 }} overflow="visible">
-              {/* PCB-style leader: short 45° rise, then out to the right, clear of the caption */}
-              <path
-                d="M136 170 L160 146 H300"
-                fill="none"
-                stroke="#38BDF8"
-                strokeWidth="1.5"
-                pathLength={1}
-                strokeDasharray={1}
-                strokeDashoffset={phase === 'land' ? 0 : 1}
-                style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1) 0.2s' }}
-              />
-              <circle cx="300" cy="146" r="3.5" fill="#38BDF8" />
-              <text x="168" y="138" fill="rgba(255,255,255,0.75)" fontFamily="JetBrains Mono, monospace" fontSize="10" letterSpacing="2.2">
-                SPRUCE PINE
-              </text>
-              <text x="168" y="162" fill="rgba(255,255,255,0.45)" fontFamily="JetBrains Mono, monospace" fontSize="9" letterSpacing="1.6">
-                35.9° N · 82.1° W
-              </text>
-            </svg>
-            <span className="absolute -left-6 -top-6 h-12 w-12 animate-ping rounded-full border border-trace/70" />
-            <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full border border-trace bg-ink/80" />
-            <span className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-trace shadow-[0_0_12px_rgba(56,189,248,1)]" />
-          </motion.div>
         </motion.div>
 
         {/* caption 1: the question, while the card faces the viewer */}
@@ -207,6 +159,13 @@ export default function IntroScrollFilm() {
             ]}
           />
         </Slot>
+
+        {/* the place on a small outline map, right of the caption */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[12vh] hidden md:block">
+          <div className="mx-auto flex max-w-6xl justify-end px-6 pr-24">
+            <SprucePineMap show={phase === 'land'} />
+          </div>
+        </div>
 
         {/* scroll to play */}
         <motion.div style={{ opacity: hintOpacity }} className="pointer-events-none absolute inset-x-0 bottom-8 flex flex-col items-center gap-3">

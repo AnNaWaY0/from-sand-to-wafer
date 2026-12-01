@@ -29,14 +29,18 @@ const LABEL_STOP_Y = LABEL + 220; // where the current rests beside the chapter 
 // scroll position (0–1) of each pause: the chapter label first, then the stations
 const pauseAt = (count: number) => [0.07, ...Array.from({ length: count }, (_, i) => 0.21 + (i * 0.72) / Math.max(1, count - 1))];
 const lerp = (x: number, xs: number[], ys: number[]) => {
+  const n = xs.length;
   if (x <= xs[0]) return ys[0];
-  for (let i = 1; i < xs.length; i++) {
-    if (x <= xs[i]) {
-      const t = xs[i] === xs[i - 1] ? 1 : (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
-      return ys[i - 1] + (ys[i] - ys[i - 1]) * t;
-    }
+  if (x >= xs[n - 1]) return ys[n - 1];
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid] < x) lo = mid;
+    else hi = mid;
   }
-  return ys[ys.length - 1];
+  const t = xs[hi] === xs[lo] ? 1 : (x - xs[lo]) / (xs[hi] - xs[lo]);
+  return ys[lo] + (ys[hi] - ys[lo]) * t;
 };
 
 type Props = { steps: FabStep[]; teaser?: boolean };
@@ -113,7 +117,7 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
   //    label and at every station.
   const OUTER = n ? n * 135 + 170 : 230; // vh
   const stops = n ? pauseAt(n) : [0.45];
-  const lut = useRef<{ y: number[]; f: number[] }>({ y: [0], f: [0] });
+  const lut = useRef<{ y: number[]; f: number[]; x: number[] }>({ y: [0], f: [0], x: [CENTER] });
   const fracAtY = (yy: number) => lerp(yy, lut.current.y, lut.current.f);
   const { scrollYProgress } = useScroll({ target: outerRef, offset: ['start start', 'end end'] });
   const { scrollYProgress: entry } = useScroll({ target: outerRef, offset: ['start end', 'start start'] });
@@ -136,7 +140,9 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
     });
     xs.push(1);
     ys.push(1);
-    along.set(lerp(scrollYProgress.get(), xs, ys));
+    const v = lerp(scrollYProgress.get(), xs, ys);
+    along.set(v);
+    if (Math.abs(v - smooth.get()) > 0.15) smooth.jump(v); // a jump, not a scroll: don't replay the route
   };
   useMotionValueEvent(entry, 'change', compute);
   useMotionValueEvent(scrollYProgress, 'change', compute);
@@ -148,9 +154,10 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
   const camY = useMotionValue(0);
 
   const place = (f: number) => {
-    const el = pathRef.current;
-    if (!el) return;
-    const pt = el.getPointAtLength(Math.max(0, Math.min(1, f)) * el.getTotalLength());
+    // points along the trace come from a lookup table, not from the SVG on every frame
+    const { f: fs, x: xs, y: ys } = lut.current;
+    const ff = Math.max(0, Math.min(1, f));
+    const pt = { x: lerp(ff, fs, xs), y: lerp(ff, fs, ys) };
     headX.set(pt.x);
     headY.set(pt.y);
     // camera keeps the current in the middle of the screen, clamped to the board
@@ -164,13 +171,16 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
     if (el) {
       const L = el.getTotalLength();
       const ys: number[] = [];
+      const xs: number[] = [];
       const fs: number[] = [];
-      for (let k = 0; k <= 400; k++) {
-        const f = k / 400;
-        ys.push(el.getPointAtLength(f * L).y);
+      for (let k = 0; k <= 1200; k++) {
+        const f = k / 1200;
+        const pt = el.getPointAtLength(f * L);
+        xs.push(pt.x);
+        ys.push(pt.y);
         fs.push(f);
       }
-      lut.current = { y: ys, f: fs };
+      lut.current = { y: ys, f: fs, x: xs };
     }
     compute();
     place(smooth.get());
@@ -196,24 +206,17 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
 
   return (
     <>
-      <div ref={outerRef} id="wafer-line" className="relative" style={{ height: `${OUTER}vh` }}>
+      <div ref={outerRef} className="relative" style={{ height: `${OUTER}vh` }}>
         {/* story points for the magnetic and guided scroll: the chapter label, then every station */}
         {stops.map((st, i) => (
-          <div key={i} data-snap data-guide="route" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${st * (OUTER - 100)}vh` }} />
+          <div key={i} id={i === 0 ? 'wafer-line' : undefined} data-snap data-guide="route" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${st * (OUTER - 100)}vh` }} />
         ))}
         {/* end of the route: the trace runs on into the next block */}
         <div data-guide="route" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${OUTER - 100}vh` }} />
         <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
-          <motion.div className="absolute left-0 top-0 w-full" style={{ y: camY, height: H * s }}>
+          <motion.div className="absolute left-0 top-0 w-full will-change-transform" style={{ y: camY, height: H * s }}>
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H * s} className="block overflow-visible" aria-hidden>
               <defs>
-                <filter id="traceGlowV" x="-50%" y="-5%" width="200%" height="110%">
-                  <feGaussianBlur stdDeviation="7" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
                 {/* the current leaves the furnace molten and cools to circuit blue */}
                 <linearGradient id="routeHeat" x1="0" y1="0" x2="0" y2={LABEL_STOP_Y} gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor={MOLTEN} />
@@ -299,7 +302,6 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
                   pathLength={1}
                   strokeDasharray={1}
                   strokeDashoffset={labelLit ? 0 : 1}
-                  filter="url(#traceGlowV)"
                   style={{ transition: 'stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)' }}
                 />
                 {atLabel && (
@@ -331,7 +333,9 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
               <path d={d} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={1} strokeDasharray="2 7" />
 
               {/* live current */}
-              <motion.path d={d} fill="none" stroke="url(#routeHeat)" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" opacity={0.35} filter="url(#traceGlowV)" style={{ pathLength: smooth }} />
+              {/* glow: two wide soft strokes instead of a blur filter (a filter repaints the whole board every frame) */}
+              <motion.path d={d} fill="none" stroke="url(#routeHeat)" strokeWidth={26} strokeLinecap="round" strokeLinejoin="round" opacity={0.07} style={{ pathLength: smooth }} />
+              <motion.path d={d} fill="none" stroke="url(#routeHeat)" strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" opacity={0.2} style={{ pathLength: smooth }} />
               <motion.path ref={pathRef} d={d} fill="none" stroke="url(#routeHeat)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" style={{ pathLength: smooth }} />
               <motion.circle cx={headX} cy={headY} r={22} fill="url(#headGlowV)" style={{ opacity: coolHead }} />
               <motion.circle cx={headX} cy={headY} r={22} fill="url(#headGlowHot)" style={{ opacity: hotHead }} />

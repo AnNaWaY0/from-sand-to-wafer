@@ -11,7 +11,7 @@ type Props = { step: FabStep; onOpen: () => void };
  */
 export default function StagePreviewCard({ step, onOpen }: Props) {
   return (
-    <div className="group relative w-full overflow-hidden rounded-2xl border border-[rgba(56,189,248,0.3)] bg-zinc-950/80 text-left shadow-[0_30px_90px_-30px_rgba(56,189,248,0.35)] backdrop-blur-md transition-[border-color,box-shadow] duration-300 hover:border-trace hover:shadow-[0_0_0_1px_rgba(56,189,248,0.6),0_30px_120px_-20px_rgba(56,189,248,0.6)]">
+    <div className="group relative w-full overflow-hidden rounded-2xl border border-[rgba(56,189,248,0.3)] bg-zinc-950/95 text-left shadow-[0_30px_90px_-30px_rgba(56,189,248,0.35)] transition-[border-color,box-shadow] duration-300 hover:border-trace hover:shadow-[0_0_0_1px_rgba(56,189,248,0.6),0_30px_120px_-20px_rgba(56,189,248,0.6)]">
       {/* header above the player, so nothing covers it */}
       <div className="flex items-center justify-between px-4 py-3">
         <span className="rounded border border-trace/40 bg-ink/70 px-2 py-0.5 font-mono text-[11px] tracking-[0.2em] text-trace">

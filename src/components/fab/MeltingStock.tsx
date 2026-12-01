@@ -2,6 +2,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 import type { MeltingIntro } from '../../data/processSteps';
 import Caption from '../ui/Caption';
+import { usePauseOffscreen } from '../../lib/usePauseOffscreen';
 
 type Props = { intro: MeltingIntro };
 
@@ -12,6 +13,8 @@ type Props = { intro: MeltingIntro };
  */
 export default function MeltingStock({ intro }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  usePauseOffscreen(videoRef);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   // entering: fade + slow zoom-out; leaving: slight push-in and dim
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.14, 1, 1.06]);
@@ -23,6 +26,7 @@ export default function MeltingStock({ intro }: Props) {
   return (
     <div ref={ref} id="smelting" data-snap data-guide="intro route" className="relative h-screen min-h-[640px] w-full overflow-hidden">
       <motion.video
+        ref={videoRef}
         style={{ scale, opacity }}
         className="absolute inset-0 h-full w-full object-cover"
         src={intro.stock.src}
@@ -31,7 +35,7 @@ export default function MeltingStock({ intro }: Props) {
         loop
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         aria-label="Furnace tapping and pouring molten metal"
       />
 
