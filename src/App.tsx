@@ -1,7 +1,8 @@
 import BakingToFabSection from './components/fab/BakingToFabSection';
 import IntroScrollFilm from './components/intro/IntroScrollFilm';
 import ChapterRail from './components/ui/ChapterRail';
-import { kicker, TEASER, YOUTUBE_MODE } from './data/chapters';
+import LithographySection from './components/litho/LithographySection';
+import { TEASER, YOUTUBE_MODE } from './data/chapters';
 import { useGuidedScroll } from './lib/useGuidedScroll';
 import { useMagneticScroll } from './lib/useMagneticScroll';
 
@@ -22,13 +23,11 @@ export default function App() {
           </div>
         </section>
       ) : (
-        <section id="lithography" className="grid min-h-[50vh] place-items-center px-6 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600">Next · {kicker('lithography', 'EUV lithography')}</p>
-        </section>
+        <LithographySection />
       )}
       {!YOUTUBE_MODE && (
         <footer className="px-6 pb-10 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">
-          Footage: Pexels (free licence), wafer stages from the SK siltron 300 mm wafer film · Prologue: own Blender render
+          Footage: Pexels (free licence), wafer stages from the SK siltron 300 mm wafer film · Prologue and lithography: own Blender renders and illustrations
         </footer>
       )}
     </main>

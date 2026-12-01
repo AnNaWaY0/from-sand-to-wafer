@@ -3,12 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { kicker } from '../../data/chapters';
 import { FrameStore } from '../../lib/frameStore';
 import Caption from '../ui/Caption';
-import SprucePineMap from './SprucePineMap';
+import SprucePineMap, { factoryCoord } from './SprucePineMap';
 
 // Rendered Blender film as an image sequence (public/intro/frames/f000.webp …), 960×540.
 const FRAMES = 514;
 const FW = 960;
 const FH = 540;
+// the Sibelco plant in the last landscape frame, as a share of the frame (projected from the Blender camera)
+const MARK = { x: 0.624, y: 0.658 };
 const CARD = 216; // card faces the camera, just before it turns to sand
 const END = 511; // landscape almost fully revealed
 
@@ -43,6 +45,7 @@ export default function IntroScrollFilm() {
   const want = useRef(0);
   const dir = useRef(1);
   const rafId = useRef(0);
+  const [box, setBox] = useState({ dx: 0, dy: 0, dw: 1440, dh: 810 });
   const [phase, setPhase] = useState<'start' | 'card' | 'move' | 'land' | 'out'>('start');
 
   const { scrollYProgress: p } = useScroll({ target: outerRef, offset: ['start start', 'end end'] });
@@ -100,6 +103,19 @@ export default function IntroScrollFilm() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the factory marker follows the cover-fit of the canvas
+  useEffect(() => {
+    const fit = () => {
+      const c = canvasRef.current;
+      if (!c) return;
+      const k = Math.max(c.clientWidth / FW, c.clientHeight / FH);
+      setBox({ dw: FW * k, dh: FH * k, dx: (c.clientWidth - FW * k) / 2, dy: (c.clientHeight - FH * k) / 2 });
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
   useMotionValueEvent(frame, 'change', (f) => {
     const k = Math.max(0, Math.min(FRAMES - 1, Math.round(f)));
     if (k === want.current) return;
@@ -128,6 +144,9 @@ export default function IntroScrollFilm() {
           <div className="pointer-events-none absolute inset-y-0 right-0 w-[18%] bg-gradient-to-l from-ink to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-ink via-ink/50 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-ink via-ink/50 to-transparent" />
+
+          {/* the factory, pinned on screen */}
+          <FactoryMarker show={phase === 'land'} x={box.dx + MARK.x * box.dw} y={box.dy + MARK.y * box.dh} coord={factoryCoord} />
         </motion.div>
 
         {/* caption 1: the question, while the card faces the viewer */}
@@ -161,7 +180,7 @@ export default function IntroScrollFilm() {
         </Slot>
 
         {/* the place on a small outline map, right of the caption */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[12vh] hidden md:block">
+        <div className="pointer-events-none absolute inset-x-0 top-[13vh] hidden md:block">
           <div className="mx-auto flex max-w-6xl justify-end px-6 pr-24">
             <SprucePineMap show={phase === 'land'} />
           </div>
@@ -193,6 +212,42 @@ function Slot({ show, className, children }: { show: boolean; className: string;
       transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="mx-auto max-w-6xl px-6">{children}</div>
+    </motion.div>
+  );
+}
+
+/** PCB-style pin on the plant: pad, 45° leader, label to the right. */
+function FactoryMarker({ show, x, y, coord }: { show: boolean; x: number; y: number; coord: string }) {
+  return (
+    <motion.div
+      className="pointer-events-none absolute"
+      style={{ left: x, top: y }}
+      initial={false}
+      animate={{ opacity: show ? 1 : 0, scale: show ? 1 : 0.6 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <svg width="260" height="80" viewBox="0 0 260 80" className="absolute" style={{ left: 0, top: -64 }} overflow="visible">
+        <path
+          d="M6 58 L30 34 H250"
+          fill="none"
+          stroke="#38BDF8"
+          strokeWidth="1.5"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={show ? 0 : 1}
+          style={{ transition: 'stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1) 0.2s' }}
+        />
+        <circle cx="250" cy="34" r="3.5" fill="#38BDF8" />
+        <text x="38" y="26" fill="rgba(255,255,255,0.85)" fontFamily="JetBrains Mono, monospace" fontSize="10" letterSpacing="2.2">
+          SPRUCE PINE FACTORY
+        </text>
+        <text x="38" y="50" fill="rgba(56,189,248,0.8)" fontFamily="JetBrains Mono, monospace" fontSize="9" letterSpacing="1.4">
+          {coord}
+        </text>
+      </svg>
+      {show && <span className="absolute -left-6 -top-6 h-12 w-12 animate-ping rounded-full border border-trace/70" />}
+      <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full border border-trace bg-ink/80" />
+      <span className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-trace shadow-[0_0_12px_rgba(56,189,248,1)]" />
     </motion.div>
   );
 }
