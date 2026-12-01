@@ -119,7 +119,7 @@ export const fabSteps: FabStep[] = [
     short: 'The ingot is ground round and sawn into thin discs.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 42, end: 66 },
-    stock: { src: 'stock/step-3.mp4', poster: 'stock/step-3.jpg', sources: ['https://www.pexels.com/video/7622764/'] },
+    stock: { src: 'stock/sk-step-3.mp4', poster: 'stock/sk-step-3.jpg', sources: ['https://youtu.be/jnnXZa_hWq4'] },
     description: [
       'The cone-shaped ends are cut off and the body is ground to exactly 300 mm, with a small notch that marks the crystal orientation.',
       'A wire saw then runs hundreds of steel wires coated with diamond through the ingot at once, cutting it into roughly 1,600 discs in a single pass.',
@@ -139,7 +139,7 @@ export const fabSteps: FabStep[] = [
     short: 'Saw marks are removed until the surface is a mirror.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 74, end: 95 },
-    stock: { src: 'stock/step-4.mp4', poster: 'stock/step-4.jpg', sources: ['https://www.pexels.com/video/7220845/'] },
+    stock: { src: 'stock/sk-step-4.mp4', poster: 'stock/sk-step-4.jpg', sources: ['https://youtu.be/jnnXZa_hWq4'] },
     description: [
       'Each wafer has its edge rounded so it will not chip, then it is lapped between rotating plates and etched to remove the damaged layer left by the saw.',
       'Chemical-mechanical polishing finishes the job. The surface ends up flatter than 50 nanometres across the whole wafer, with roughness below a tenth of a nanometre.',
@@ -159,7 +159,7 @@ export const fabSteps: FabStep[] = [
     short: 'Every wafer is scanned for particles, then sealed for the fab.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 204, end: 238 },
-    stock: { src: 'stock/step-5.mp4', poster: 'stock/step-5.jpg', sources: ['https://www.pexels.com/video/32386562/', 'https://www.pexels.com/video/32386592/', 'https://www.pexels.com/video/32386525/'] },
+    stock: { src: 'stock/sk-step-5.mp4', poster: 'stock/sk-step-5.jpg', sources: ['https://youtu.be/jnnXZa_hWq4'] },
     description: [
       'Lasers sweep each wafer and count particles far smaller than a bacterium. Shape, flatness and contamination are measured before a wafer is allowed to ship.',
       'Approved wafers go 25 at a time into sealed carriers and travel to chip factories in Taiwan, Korea, the USA and beyond. The whole journey from ingot to box takes three to four weeks.',

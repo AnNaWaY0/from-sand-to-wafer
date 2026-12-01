@@ -28,7 +28,7 @@ export default function App() {
       )}
       {!YOUTUBE_MODE && (
         <footer className="px-6 pb-10 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">
-          Industrial footage: Pexels (free licence) · Prologue film: own Blender render
+          Footage: Pexels (free licence), wafer stages from the SK siltron 300 mm wafer film · Prologue: own Blender render
         </footer>
       )}
     </main>
