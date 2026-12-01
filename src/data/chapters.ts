@@ -28,3 +28,9 @@ export const TEASER =
 
 /** chapters shown in this build */
 export const visibleChapters = TEASER ? chapters.filter((c) => c.id !== 'lithography') : chapters;
+
+/**
+ * Video source: by default the site plays free stock footage (Pexels licence) hosted with the site.
+ * Add ?yt to the URL for the earlier version that embeds the original films from YouTube.
+ */
+export const YOUTUBE_MODE = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('yt');

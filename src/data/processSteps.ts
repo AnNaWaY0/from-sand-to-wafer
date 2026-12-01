@@ -18,11 +18,15 @@ export type YouTubeClip = {
 const ABC_SILICON = { id: '5eVsQSn_EWc', title: "\u201cIt\u2019s Like Working In A Volcano\u201d: How Silicon Is Made | Extreme Jobs", channel: 'ABC Science' };
 const WAFER_FILM = { id: 'jnnXZa_hWq4', title: '300mm Silicon Wafer Manufacturing Process', channel: 'Semiconductor' };
 
+/** Free stock footage (Pexels licence: free to use and edit, no attribution required), cut for this site. */
+export type StockClip = { src: string; poster: string; sources: string[] };
+
 export type MeltingIntro = {
   kicker: string;
   title: string;
   body: string;
   clip: YouTubeClip;
+  stock: StockClip;
   specs: { label: string; value: string }[];
 };
 
@@ -33,6 +37,7 @@ export type FabStep = {
   short: string;
   location: string;
   clip: YouTubeClip;
+  stock: StockClip;
   description: string[];
   facts: { label: string; value: string }[];
   /** ISO 3166-1 numeric codes highlighted on the mini map */
@@ -45,6 +50,7 @@ export const melting: MeltingIntro = {
   title: 'Quartz meets fire.',
   body: 'At 1,800 °C carbon strips the oxygen from quartz. What pours out is silicon metal: 99% pure, and still far too dirty for a chip.',
   clip: { ...ABC_SILICON, start: 36, end: 75 },
+  stock: { src: 'stock/melting.mp4', poster: 'stock/melting.jpg', sources: ['https://www.pexels.com/video/5121743/', 'https://www.pexels.com/video/5121753/', 'https://www.pexels.com/video/5121741/', 'https://www.pexels.com/video/5121701/'] },
   specs: [
     { label: 'Furnace', value: '1,800 °C' },
     { label: 'Reaction', value: 'SiO₂ + 2C → Si + 2CO' },
@@ -69,6 +75,7 @@ export const fabSteps: FabStep[] = [
     short: 'Refined to 99.999999999% and loaded into a quartz crucible.',
     location: 'Germany · USA · Japan',
     clip: { ...WAFER_FILM, start: 4, end: 14 },
+    stock: { src: 'stock/step-1.mp4', poster: 'stock/step-1.jpg', sources: ['https://www.pexels.com/video/40720983/'] },
     description: [
       'Metallurgical silicon is turned into trichlorosilane gas, distilled over and over, and deposited back onto rods heated to about 1,100 °C. The result is polysilicon with nine to eleven nines of purity.',
       'The rods are broken into chunks and stacked by hand into a crucible made from Spruce Pine quartz. Gloves, gowns and filtered air keep a single fingerprint out of the melt.',
@@ -92,6 +99,7 @@ export const fabSteps: FabStep[] = [
     short: 'A seed is pulled from the melt into one perfect crystal.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 15, end: 24 },
+    stock: { src: 'stock/step-2.mp4', poster: 'stock/step-2.jpg', sources: ['https://www.pexels.com/video/33938964/'] },
     description: [
       'The polysilicon melts at 1,414 °C. A thumb-sized seed crystal touches the surface and is drawn upward while seed and crucible turn in opposite directions.',
       'Atoms line up behind the seed, layer by layer, at 0.5–2 mm per minute. After two to three days a single crystal 300 mm across and almost two metres long hangs in the furnace.',
@@ -111,6 +119,7 @@ export const fabSteps: FabStep[] = [
     short: 'The ingot is ground round and sawn into thin discs.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 42, end: 66 },
+    stock: { src: 'stock/step-3.mp4', poster: 'stock/step-3.jpg', sources: ['https://www.pexels.com/video/7622764/'] },
     description: [
       'The cone-shaped ends are cut off and the body is ground to exactly 300 mm, with a small notch that marks the crystal orientation.',
       'A wire saw then runs hundreds of steel wires coated with diamond through the ingot at once, cutting it into roughly 1,600 discs in a single pass.',
@@ -130,6 +139,7 @@ export const fabSteps: FabStep[] = [
     short: 'Saw marks are removed until the surface is a mirror.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 74, end: 95 },
+    stock: { src: 'stock/step-4.mp4', poster: 'stock/step-4.jpg', sources: ['https://www.pexels.com/video/7220845/'] },
     description: [
       'Each wafer has its edge rounded so it will not chip, then it is lapped between rotating plates and etched to remove the damaged layer left by the saw.',
       'Chemical-mechanical polishing finishes the job. The surface ends up flatter than 50 nanometres across the whole wafer, with roughness below a tenth of a nanometre.',
@@ -149,6 +159,7 @@ export const fabSteps: FabStep[] = [
     short: 'Every wafer is scanned for particles, then sealed for the fab.',
     location: 'Japan · Taiwan · Germany · South Korea',
     clip: { ...WAFER_FILM, start: 204, end: 238 },
+    stock: { src: 'stock/step-5.mp4', poster: 'stock/step-5.jpg', sources: ['https://www.pexels.com/video/32386562/', 'https://www.pexels.com/video/32386592/', 'https://www.pexels.com/video/32386525/'] },
     description: [
       'Lasers sweep each wafer and count particles far smaller than a bacterium. Shape, flatness and contamination are measured before a wafer is allowed to ship.',
       'Approved wafers go 25 at a time into sealed carriers and travel to chip factories in Taiwan, Korea, the USA and beyond. The whole journey from ingot to box takes three to four weeks.',

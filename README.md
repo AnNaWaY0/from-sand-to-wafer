@@ -54,7 +54,11 @@ and update `FW`, `FH`, `FRAMES`, `CARD`, `END` at the top of the component.
 | `StageLightbox` | Large player, full text, facts, prev/next, keyboard (Esc, ←, →) |
 | `MiniWorldMap` | Map zoomed to the stage's sites, countries highlighted |
 
-## Third-party videos
+## Videos: stock (default) and YouTube (?yt)
+
+By default the smelting chapter and the five stages play free stock footage from Pexels (Pexels licence: free to use and edit, attribution not required), cut and hosted with the site in `public/stock/`. The source clips are listed in `src/data/processSteps.ts` (`stock.sources`). Add `?yt` to the URL to get the earlier version that embeds the original films from YouTube (below).
+
+## Third-party videos (YouTube version)
 
 No third-party footage is copied into this project. The smelting chapter and the five wafer stages embed the original videos through YouTube's official player (privacy-enhanced `youtube-nocookie.com`), starting at the relevant moment, with a "Watch the original on YouTube" link under each player (`src/components/ui/YouTubeEmbed.tsx`). Following YouTube's embed rules, nothing is drawn over a player, controls stay visible, only one player autoplays (muted, once half of it is on screen), and players are at least 200×200 px.
 

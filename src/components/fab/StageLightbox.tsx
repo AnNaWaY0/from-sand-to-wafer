@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import type { FabStep } from '../../data/processSteps';
+import { YOUTUBE_MODE } from '../../data/chapters';
 import YouTubeEmbed, { VideoCredit } from '../ui/YouTubeEmbed';
 import MiniWorldMap from './MiniWorldMap';
 
@@ -70,8 +71,14 @@ export default function StageLightbox({ steps, index, onClose, onNavigate }: Pro
           >
             <div className="relative self-start bg-black p-0">
               {/* original video in YouTube's own player; keyed so it reloads per stage */}
-              <YouTubeEmbed key={step.id} clip={step.clip} />
-              <VideoCredit clip={step.clip} className="px-4 py-3" />
+              {YOUTUBE_MODE ? (
+                <>
+                  <YouTubeEmbed key={step.id} clip={step.clip} />
+                  <VideoCredit clip={step.clip} className="px-4 py-3" />
+                </>
+              ) : (
+                <video key={step.id} className="aspect-video w-full object-cover" src={step.stock.src} poster={step.stock.poster} autoPlay loop muted playsInline controls />
+              )}
             </div>
 
             <div className="flex flex-col gap-5 p-6 md:p-8">

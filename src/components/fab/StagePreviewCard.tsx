@@ -1,4 +1,5 @@
 import type { FabStep } from '../../data/processSteps';
+import { YOUTUBE_MODE } from '../../data/chapters';
 import YouTubeEmbed, { VideoCredit } from '../ui/YouTubeEmbed';
 
 type Props = { step: FabStep; onOpen: () => void };
@@ -28,7 +29,13 @@ export default function StagePreviewCard({ step, onOpen }: Props) {
         </button>
       </div>
 
-      <YouTubeEmbed clip={step.clip} />
+      {YOUTUBE_MODE ? (
+        <YouTubeEmbed clip={step.clip} />
+      ) : (
+        <button type="button" onClick={onOpen} className="block aspect-video w-full overflow-hidden bg-black" aria-label={`Open stage ${step.index}: ${step.title}`}>
+          <video className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" src={step.stock.src} poster={step.stock.poster} autoPlay loop muted playsInline />
+        </button>
+      )}
 
       <button
         type="button"
@@ -36,7 +43,7 @@ export default function StagePreviewCard({ step, onOpen }: Props) {
         aria-label={`Open stage ${step.index}: ${step.title}`}
         className="block w-full space-y-3 p-6 text-left focus-visible:outline-none md:p-7"
       >
-        <VideoCredit clip={step.clip} />
+        {YOUTUBE_MODE && <VideoCredit clip={step.clip} />}
         <h3 className="font-display text-2xl font-semibold text-white md:text-3xl">{step.title}</h3>
         <p className="flex items-center gap-2 font-mono text-xs text-zinc-400">
           <svg width="10" height="12" viewBox="0 0 10 12" fill="none" aria-hidden>

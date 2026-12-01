@@ -3,6 +3,8 @@ import { useRef } from 'react';
 import type { MeltingIntro } from '../../data/processSteps';
 import Caption from '../ui/Caption';
 import YouTubeEmbed, { VideoCredit } from '../ui/YouTubeEmbed';
+import { YOUTUBE_MODE } from '../../data/chapters';
+import MeltingStock from './MeltingStock';
 
 type Props = { intro: MeltingIntro };
 
@@ -11,7 +13,7 @@ type Props = { intro: MeltingIntro };
  * YouTube's own player (nothing drawn over it). A molten glow sits behind the player
  * and a molten trace leaves the bottom edge into the wafer line.
  */
-export default function MeltingVideo({ intro }: Props) {
+function MeltingYouTube({ intro }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const rise = useTransform(scrollYProgress, [0.2, 0.5, 0.8, 1], [60, 0, 0, -40]);
@@ -49,4 +51,9 @@ export default function MeltingVideo({ intro }: Props) {
       />
     </div>
   );
+}
+
+/** Stock footage, full-screen (default) or the original film in YouTube's player (?yt). */
+export default function MeltingVideo(props: Props) {
+  return YOUTUBE_MODE ? <MeltingYouTube {...props} /> : <MeltingStock {...props} />;
 }
