@@ -38,5 +38,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # a deployment that never finished blocks every new one: cancel it first
+      - name: Cancel stuck Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/deployments/78ba510b8b00cf3e08afaa7609c5d1354e403337/cancel" || true
       - id: deployment
         uses: actions/deploy-pages@v4
