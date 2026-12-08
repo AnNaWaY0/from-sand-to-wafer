@@ -73,6 +73,8 @@ const FRAMES = 162;
 const ANCHOR = [6, 25, 83, 140]; // wide view · plasma lit · light reached the wafer · fields printing
 const FILM_END = stopAt(3) + 0.5 * (stopAt(4) - stopAt(3)); // last frame (top view of one field)
 const XF = 0.35 / SPAN / 2; // half-width of the 3D → SVG cross-fade
+// seconds one gesture takes to play into each stop (the film needs time to be seen)
+const GLIDE = [1.6, 2.2, 2.8, 2.6, 2.2, 2.2, 2.2];
 const filmUrl = (i: number) => `litho/machine/f${String(i).padStart(3, '0')}.webp`;
 
 /**
@@ -137,6 +139,7 @@ export default function LithographySection() {
           id={i === 0 ? 'lithography' : undefined}
           data-snap
           data-guide="litho"
+          data-guide-duration={GLIDE[i]}
           aria-hidden
           className="pointer-events-none absolute left-0 h-px w-px"
           style={{ top: `${stopAt(i) * (LEN - 100)}vh` }}

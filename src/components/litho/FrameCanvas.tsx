@@ -1,60 +1,98 @@
 import { useMotionValueEvent, type MotionValue } from 'framer-motion';
 import { useEffect, useRef } from 'react';
-import { FrameStore } from '../../lib/frameStore';
 
 type Props = { count: number; url: (i: number) => string; t: MotionValue<number>; armed: boolean; className?: string; label: string };
 
 /**
- * Scroll-scrubbed image sequence (Blender render). Frames start downloading only once
- * `armed` (the section is near), and only the frames around the playhead are decoded.
+ * Scroll-scrubbed image sequence (Blender render).
+ * The frames are small (≈18 KB), so once the section is near every frame is loaded as an
+ * <img> and pre-decoded. Drawing is then synchronous: each animation frame paints exactly
+ * the frame the scroll asks for, so the film never sticks on an old picture. A frame that
+ * has not arrived yet is replaced by the closest one that has.
  */
 export default function FrameCanvas({ count, url, t, armed, className, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const store = useRef<FrameStore | null>(null);
+  const imgs = useRef<(HTMLImageElement | null)[]>([]);
+  const ready = useRef<boolean[]>([]);
   const want = useRef(0);
   const drawn = useRef(-1);
   const raf = useRef(0);
 
+  const pick = (i: number) => {
+    if (ready.current[i]) return i;
+    for (let d = 1; d < count; d++) {
+      if (ready.current[i - d]) return i - d;
+      if (ready.current[i + d]) return i + d;
+    }
+    return -1;
+  };
+
   const paint = () => {
     raf.current = 0;
-    const st = store.current;
     const c = canvas.current;
-    if (!st || !c) return;
-    const hit = st.nearest(want.current);
-    if (!hit || hit.index === drawn.current) return;
-    if (c.width !== hit.bmp.width) {
-      c.width = hit.bmp.width;
-      c.height = hit.bmp.height;
+    const k = pick(want.current);
+    if (!c || k < 0 || k === drawn.current) return;
+    const img = imgs.current[k]!;
+    if (c.width !== img.naturalWidth) {
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
     }
-    c.getContext('2d', { alpha: false })?.drawImage(hit.bmp, 0, 0);
-    drawn.current = hit.index;
+    c.getContext('2d', { alpha: false })?.drawImage(img, 0, 0, c.width, c.height);
+    drawn.current = k;
+    c.dataset.frame = String(k);
   };
   const request = () => {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
   };
 
   useEffect(() => {
-    if (!armed || store.current) return;
-    const st = new FrameStore(count, url);
-    store.current = st;
-    st.onReady = (i) => {
-      if (Math.abs(i - want.current) < 8) request();
+    if (!armed) return;
+    let alive = true;
+    want.current = Math.max(0, Math.min(count - 1, Math.round(t.get() * (count - 1))));
+    imgs.current = new Array(count).fill(null);
+    ready.current = new Array(count).fill(false);
+    // coarse-to-fine order, so the whole film is roughly playable early
+    const order: number[] = [];
+    const seen = new Set<number>();
+    for (const step of [16, 8, 4, 2, 1]) {
+      for (let i = 0; i < count; i += step) {
+        if (!seen.has(i)) {
+          seen.add(i);
+          order.push(i);
+        }
+      }
+    }
+    let k = 0;
+    const next = () => {
+      if (!alive || k >= order.length) return;
+      const i = order[k++];
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url(i);
+      imgs.current[i] = img;
+      img
+        .decode()
+        .then(() => {
+          if (!alive) return;
+          ready.current[i] = true;
+          // repaint if this frame matches the scroll better than what is on screen
+          if (drawn.current < 0 || Math.abs(i - want.current) < Math.abs(drawn.current - want.current)) request();
+        })
+        .catch(() => undefined)
+        .finally(next);
     };
-    st.focus(0, 1);
-    st.load(Array.from({ length: count }, (_, i) => i), 4);
+    for (let c = 0; c < 6; c++) next();
     return () => {
+      alive = false;
       cancelAnimationFrame(raf.current);
-      st.dispose();
-      store.current = null;
+      raf.current = 0;
     };
   }, [armed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useMotionValueEvent(t, 'change', (v) => {
     const k = Math.max(0, Math.min(count - 1, Math.round(v * (count - 1))));
     if (k === want.current) return;
-    const dir = k > want.current ? 1 : -1;
     want.current = k;
-    store.current?.focus(k, dir);
     request();
   });
 
