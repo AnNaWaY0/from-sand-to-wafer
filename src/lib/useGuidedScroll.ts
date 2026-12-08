@@ -1,7 +1,7 @@
 import { animate } from 'framer-motion';
 import { useEffect } from 'react';
 
-type Stop = { t: number; d?: number };
+type Stop = { t: number; d?: number; auto?: number };
 
 declare global {
   interface Window {
@@ -22,9 +22,10 @@ export function guideZones() {
   document.querySelectorAll<HTMLElement>('[data-guide]').forEach((el) => {
     const t = Math.round(el.getBoundingClientRect().top + y0);
     const d = Number(el.dataset.guideDuration);
+    const auto = Number(el.dataset.guideAuto); // ms: after landing here, play on to the next stop by itself
     // an element can end one zone and start the next: data-guide="intro route"
     for (const z of el.dataset.guide!.split(/\s+/)) {
-      map.set(z, [...(map.get(z) ?? []), { t, d: Number.isFinite(d) && d > 0 ? d : undefined }]);
+      map.set(z, [...(map.get(z) ?? []), { t, d: Number.isFinite(d) && d > 0 ? d : undefined, auto: Number.isFinite(auto) && auto >= 0 ? auto : undefined }]);
     }
   });
   return [...map.values()].map((v) => v.sort((a, b) => a.t - b.t));
@@ -52,6 +53,11 @@ export function useGuidedScroll({ pace = 0.55, min = 0.8, max = 3.2 } = {}) {
     let lastAbs = 0; // |deltaY| of the previous swallowed event
     let lastT = 0;
     let touchY = 0;
+    let autoTimer = 0;
+    const clearAuto = () => {
+      window.clearTimeout(autoTimer);
+      autoTimer = 0;
+    };
 
     const nextStop = (y: number) => {
       for (const stops of guideZones()) {
@@ -64,13 +70,15 @@ export function useGuidedScroll({ pace = 0.55, min = 0.8, max = 3.2 } = {}) {
     };
 
     const stop = () => {
+      clearAuto();
       anim?.stop();
       anim = null;
       holdUntil = 0;
       window.__guidedScroll = false;
     };
 
-    const glide = ({ stop: { t: target, d }, from }: { stop: Stop; from: number }) => {
+    const glide = ({ stop: { t: target, d, auto }, from }: { stop: Stop; from: number }) => {
+      clearAuto();
       const y = window.scrollY;
       const vh = window.innerHeight;
       // films play at a set speed: after a pause only the remaining share of the film is played
@@ -86,6 +94,14 @@ export function useGuidedScroll({ pace = 0.55, min = 0.8, max = 3.2 } = {}) {
           window.__guidedScroll = false;
           holdUntil = performance.now() + MAX_HOLD;
           lastAbs = Infinity;
+          // an auto stop: hold a moment, then play on to the next stop without any input
+          if (auto !== undefined) {
+            autoTimer = window.setTimeout(() => {
+              autoTimer = 0;
+              const next = nextStop(window.scrollY);
+              if (next) glide(next);
+            }, auto);
+          }
         },
       });
     };
@@ -118,6 +134,7 @@ export function useGuidedScroll({ pace = 0.55, min = 0.8, max = 3.2 } = {}) {
     // reverse input: pause the glide where it is (that one event does not move the page)
     const up = (e: Event) => {
       holdUntil = 0;
+      clearAuto();
       if (!anim) return;
       e.preventDefault();
       stop();

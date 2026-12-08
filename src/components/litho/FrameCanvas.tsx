@@ -14,7 +14,7 @@ export default function FrameCanvas({ count, url, t, armed, className, label }: 
   const canvas = useRef<HTMLCanvasElement>(null);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   const ready = useRef<boolean[]>([]);
-  const want = useRef(0);
+  const want = useRef(0); // fractional frame position
   const drawn = useRef(-1);
   const raf = useRef(0);
 
@@ -27,19 +27,34 @@ export default function FrameCanvas({ count, url, t, armed, className, label }: 
     return -1;
   };
 
+  // when the film plays slowly, the next frame is blended in, so motion stays smooth
   const paint = () => {
     raf.current = 0;
     const c = canvas.current;
-    const k = pick(want.current);
-    if (!c || k < 0 || k === drawn.current) return;
+    const f = want.current;
+    const a = Math.floor(f);
+    const frac = f - a;
+    const k = pick(a);
+    if (!c || k < 0) return;
+    const b = k === a && frac > 0.04 && ready.current[a + 1] ? a + 1 : -1;
+    const key = b < 0 ? k : a + Math.round(frac * 16) / 16;
+    if (key === drawn.current) return;
     const img = imgs.current[k]!;
     if (c.width !== img.naturalWidth) {
       c.width = img.naturalWidth;
       c.height = img.naturalHeight;
     }
-    c.getContext('2d', { alpha: false })?.drawImage(img, 0, 0, c.width, c.height);
-    drawn.current = k;
-    c.dataset.frame = String(k);
+    const ctx = c.getContext('2d', { alpha: false });
+    if (!ctx) return;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    if (b >= 0) {
+      ctx.globalAlpha = frac;
+      ctx.drawImage(imgs.current[b]!, 0, 0, c.width, c.height);
+      ctx.globalAlpha = 1;
+    }
+    drawn.current = key;
+    c.dataset.frame = String(Math.round(f));
   };
   const request = () => {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
@@ -48,7 +63,7 @@ export default function FrameCanvas({ count, url, t, armed, className, label }: 
   useEffect(() => {
     if (!armed) return;
     let alive = true;
-    want.current = Math.max(0, Math.min(count - 1, Math.round(t.get() * (count - 1))));
+    want.current = Math.max(0, Math.min(count - 1, t.get() * (count - 1)));
     imgs.current = new Array(count).fill(null);
     ready.current = new Array(count).fill(false);
     // coarse-to-fine order, so the whole film is roughly playable early
@@ -76,7 +91,7 @@ export default function FrameCanvas({ count, url, t, armed, className, label }: 
           if (!alive) return;
           ready.current[i] = true;
           // repaint if this frame matches the scroll better than what is on screen
-          if (drawn.current < 0 || Math.abs(i - want.current) < Math.abs(drawn.current - want.current)) request();
+          if (drawn.current < 0 || Math.abs(i - want.current) <= Math.abs(drawn.current - want.current) + 1) request();
         })
         .catch(() => undefined)
         .finally(next);
@@ -90,8 +105,8 @@ export default function FrameCanvas({ count, url, t, armed, className, label }: 
   }, [armed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useMotionValueEvent(t, 'change', (v) => {
-    const k = Math.max(0, Math.min(count - 1, Math.round(v * (count - 1))));
-    if (k === want.current) return;
+    const k = Math.max(0, Math.min(count - 1, v * (count - 1)));
+    if (Math.abs(k - want.current) < 0.02) return;
     want.current = k;
     request();
   });

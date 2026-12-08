@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Caption from '../ui/Caption';
 import CrossSection from './CrossSection';
 import FrameCanvas from './FrameCanvas';
+import ProcessStrip from './ProcessStrip';
 
 type Step = { kicker: string; title: string; body: string; specs?: { label: string; value: string }[] };
 
@@ -25,18 +26,18 @@ const STEPS: Step[] = [
   },
   {
     kicker: 'Step 2 · Mirrors',
-    title: 'Only mirrors can guide it.',
+    title: 'Mirror to mirror.',
     body: 'This light is swallowed by glass and even by air, so it travels through a vacuum from mirror to mirror. On the way it bounces off the mask: the blueprint of one layer, four times larger than on the chip.',
   },
   {
     kicker: 'Step 3 · Expose',
     title: 'Field by field.',
-    body: 'Through an opening at the bottom, the light prints one chip-sized field, the wafer moves on, and the next field is printed, each lined up to within a few nanometres.',
+    body: 'Through an opening at the bottom, the light prints one chip-sized field. The wafer moves on and the next field is printed, then the next, until the whole wafer is covered, each field lined up to within a few nanometres.',
   },
   {
     kicker: 'Step 4 · Develop',
     title: 'Light becomes a pattern.',
-    body: 'The wafer is coated with a light-sensitive resist. Where the light hit it, the resist washes away, leaving a stencil of the circuit.',
+    body: 'Before printing, the wafer was coated with a thin light-sensitive film, the resist. Wherever the EUV light touched it, the resist changed. Now a liquid developer washes exactly those spots away. What remains is a stencil: the pattern of one layer of the circuit, ready to be cut into the wafer.',
   },
   {
     kicker: 'Step 5 · Etch & fill',
@@ -64,14 +65,14 @@ const stopAt = (i: number) => (i + 1) / SPAN;
 
 // film: 162 frames (Blender frames 38–360, every 2nd). Frame shown at each stop:
 const FRAMES = 162;
-const ANCHOR = [25, 83, 140]; // plasma lit · light reached the wafer · fields printing
-// the camera descends to the wafer in frames 83–113 and then moves slowly: give the descent
-// more scroll (and so more time) than the rest, so the move is even, not rushed
-const DESCENT = [0.7, 113];
+const ANCHOR = [25, 83, 116]; // plasma lit · light reached the wafer · at the wafer, printing begins
+// stop 2 → 3 plays by itself: the fields are printed one after another (frames 116–161),
+// the film turns into the cross-section and the resist is developed
+const AUTO_STOP = 2;
 const FILM_END = stopAt(2) + 0.5 * (stopAt(3) - stopAt(2)); // last frame (top view of one field)
 const XF = 0.35 / SPAN / 2; // half-width of the 3D → SVG cross-fade
 // seconds one gesture takes to play into each stop (the film needs time to be seen)
-const GLIDE = [3.4, 3.0, 4.6, 3.4, 4.2, 3.4];
+const GLIDE = [3.4, 3.2, 3.8, 11, 4.8, 3.6];
 const filmUrl = (i: number) => `litho/machine/f${String(i).padStart(3, '0')}.webp`;
 
 /**
@@ -98,7 +99,7 @@ export default function LithographySection() {
   useMotionValueEvent(p, 'change', (v) => {
     let k = -1;
     if (v >= stopAt(0) * 0.6) k = 0;
-    for (let i = 1; i < N; i++) if (v >= stopAt(i - 1) + 0.12 / SPAN) k = i;
+    for (let i = 1; i < N; i++) if (v >= (i === FILM_STEPS ? FILM_END - XF : stopAt(i - 1) + 0.12 / SPAN)) k = i;
     setActive((prev) => (prev === k ? prev : k));
   });
 
@@ -118,8 +119,8 @@ export default function LithographySection() {
   // scroll → film position (0..1), piecewise so every stop lands on its key frame
   const film = useTransform(
     p,
-    [0, stopAt(0), stopAt(1), stopAt(1) + DESCENT[0] * (stopAt(2) - stopAt(1)), stopAt(2), FILM_END],
-    [0, ANCHOR[0], ANCHOR[1], DESCENT[1], ANCHOR[2], FRAMES - 1].map((f) => f / (FRAMES - 1)),
+    [0, stopAt(0), stopAt(1), stopAt(2), FILM_END],
+    [0, ANCHOR[0], ANCHOR[1], ANCHOR[2], FRAMES - 1].map((f) => f / (FRAMES - 1)),
     { clamp: true },
   );
   const filmO = useTransform(p, [FILM_END - XF, FILM_END + XF], [1, 0]);
@@ -138,6 +139,7 @@ export default function LithographySection() {
           data-snap
           data-guide="litho"
           data-guide-duration={GLIDE[i]}
+          data-guide-auto={i === AUTO_STOP ? 1200 : undefined}
           aria-hidden
           className="pointer-events-none absolute left-0 h-px w-px"
           style={{ top: `${stopAt(i) * (LEN - 100)}vh` }}
@@ -152,8 +154,13 @@ export default function LithographySection() {
             <Film film={film} opacity={filmO} armed={armed} />
             <motion.div className="absolute inset-0" style={{ opacity: svgO }} aria-hidden={active < FILM_STEPS}>
               <div className="tech-grid pointer-events-none absolute inset-0 opacity-25 [mask-image:radial-gradient(70%_70%_at_62%_50%,#000,transparent)]" />
-              <div className="absolute bottom-[10%] left-[calc(11vw+380px)] right-[220px] top-[10%] max-lg:inset-x-4 max-lg:bottom-[6%] max-lg:top-[52%]">
-                <CrossSection s={s} />
+              <div className="absolute bottom-[8%] left-[calc(11vw+380px)] right-[220px] top-[10%] flex flex-col justify-center max-lg:inset-x-4 max-lg:bottom-[4%] max-lg:top-[46%]">
+                <div className="mx-auto aspect-[3/2] w-[min(100%,calc((82vh-150px)*1.5))] max-lg:w-[min(100%,calc((50vh-130px)*1.5))]">
+                  <CrossSection s={s} />
+                </div>
+                <div className="shrink-0">
+                  <ProcessStrip s={s} />
+                </div>
               </div>
             </motion.div>
           </motion.div>
