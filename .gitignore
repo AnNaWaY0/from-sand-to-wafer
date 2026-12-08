@@ -15,3 +15,5 @@ publish-log.txt
 public/intro/atlas*.webp
 public/intro/frames.zip
 publish-preview.bat
+
+publish-console.txt

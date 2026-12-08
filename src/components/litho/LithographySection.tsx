@@ -64,23 +64,28 @@ const STEPS: Step[] = [
 const N = STEPS.length;
 const FILM_STEPS = 4; // stops 0–3 are the 3D film
 const PER = 95; // vh of scroll per stop
-const LEN = N * PER + 100;
-const stopAt = (i: number) => (i + 0.6) / (N + 0.2);
-const start = stopAt(0) - 0.6 / (N + 0.2);
+const SPAN = N + 0.4; // the entry takes the first stop-length, a short exit the rest
+const LEN = SPAN * PER + 100;
+const stopAt = (i: number) => (i + 1) / SPAN;
 
 // film: 162 frames (Blender frames 38–360, every 2nd). Frame shown at each stop:
 const FRAMES = 162;
-const ANCHOR = [4, 25, 83, 140]; // wide view · plasma lit · light reached the wafer · fields printing
+const ANCHOR = [6, 25, 83, 140]; // wide view · plasma lit · light reached the wafer · fields printing
 const FILM_END = stopAt(3) + 0.5 * (stopAt(4) - stopAt(3)); // last frame (top view of one field)
-const XF = 0.35 / (N + 0.2) / 2; // half-width of the 3D → SVG cross-fade
+const XF = 0.35 / SPAN / 2; // half-width of the 3D → SVG cross-fade
 const filmUrl = (i: number) => `litho/machine/f${String(i).padStart(3, '0')}.webp`;
 
-/** Chapter 04: lithography. Caption left, picture right. */
+/**
+ * Chapter 04: lithography, full screen.
+ * As the chapter scrolls in, the film rises as a rounded window, then opens to the whole
+ * screen while the chapter title fades; the captions sit over the picture on the left.
+ */
 export default function LithographySection() {
   const outer = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
   const [armed, setArmed] = useState(false);
   const { scrollYProgress: p } = useScroll({ target: outer, offset: ['start start', 'end end'] });
+  const { scrollYProgress: q } = useScroll({ target: outer, offset: ['start end', 'start start'] });
 
   // download the film only when the chapter is close
   useEffect(() => {
@@ -92,15 +97,28 @@ export default function LithographySection() {
   }, []);
 
   useMotionValueEvent(p, 'change', (v) => {
-    let k = 0;
-    for (let i = 0; i < N; i++) if (v >= stopAt(i) - 0.35 / N) k = i;
+    let k = -1;
+    for (let i = 0; i < N; i++) if (v >= stopAt(i) - 0.32 / SPAN) k = i;
     setActive((prev) => (prev === k ? prev : k));
   });
+
+  // entry: a rounded window rising from the previous chapter (q), opening to full screen (p)
+  const open = useTransform(p, [0, stopAt(0) * 0.85], [0, 1], { clamp: true });
+  const inset = useTransform([q, open] as MotionValue<number>[], ([a, b]: number[]) => {
+    const k = (1 - b) * (0.6 + 0.4 * (1 - a));
+    return `inset(${(9 * k).toFixed(2)}% ${(16 * k).toFixed(2)}% ${(9 * k).toFixed(2)}% ${(16 * k).toFixed(2)}% round ${(28 * k).toFixed(1)}px)`;
+  });
+  const stageO = useTransform(q, [0.2, 0.75], [0, 1]);
+  const stageY = useTransform(q, [0.2, 1], [80, 0]);
+  const titleO = useTransform(p, [0, stopAt(0) * 0.35, stopAt(0) * 0.7], [1, 1, 0]);
+  const titleQ = useTransform(q, [0.45, 0.9], [0, 1]);
+  const titleOpacity = useTransform([titleO, titleQ] as MotionValue<number>[], ([a, b]: number[]) => a * b);
+  const exitO = useTransform(p, [stopAt(N - 1) + 0.15 / SPAN, 1], [1, 0.25]);
 
   // scroll → film position (0..1), piecewise so every stop lands on its key frame
   const film = useTransform(
     p,
-    [start, stopAt(0), stopAt(1), stopAt(2), stopAt(3), FILM_END],
+    [0, stopAt(0), stopAt(1), stopAt(2), stopAt(3), FILM_END],
     [0, ANCHOR[0], ANCHOR[1], ANCHOR[2], ANCHOR[3], FRAMES - 1].map((f) => f / (FRAMES - 1)),
     { clamp: true },
   );
@@ -111,6 +129,8 @@ export default function LithographySection() {
 
   return (
     <div ref={outer} className="relative" style={{ height: `${LEN}vh` }}>
+      {/* chapter start: the magnetic scroll lands here, the next gesture plays the entry */}
+      <div data-snap data-guide="litho" aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px" />
       {STEPS.map((_, i) => (
         <div
           key={i}
@@ -124,32 +144,50 @@ export default function LithographySection() {
       ))}
       <div data-guide="litho" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${LEN - 100}vh` }} />
 
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-        <div className="tech-grid pointer-events-none absolute inset-0 opacity-20 [mask-image:radial-gradient(60%_60%_at_65%_50%,#000,transparent)]" />
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-6 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-12 lg:pr-20">
-          <div className="relative min-h-[300px]">
+      <div className="sticky top-0 h-screen overflow-hidden">
+        {/* the stage: film, then the SVG cross-section, under cinematic vignettes */}
+        <motion.div className="absolute inset-0 bg-ink" style={{ clipPath: inset, opacity: stageO, y: stageY }}>
+          <motion.div className="absolute inset-0" style={{ opacity: exitO }}>
+            <Film film={film} opacity={filmO} armed={armed} />
+            <motion.div className="absolute inset-0" style={{ opacity: svgO }} aria-hidden={active < FILM_STEPS}>
+              <div className="tech-grid pointer-events-none absolute inset-0 opacity-25 [mask-image:radial-gradient(70%_70%_at_62%_50%,#000,transparent)]" />
+              <div className="absolute right-[5%] top-1/2 aspect-[3/2] w-[min(58vw,1000px)] -translate-y-1/2 max-lg:inset-x-4 max-lg:top-auto max-lg:bottom-[8%] max-lg:w-auto max-lg:translate-y-0">
+                <CrossSection s={s} />
+              </div>
+            </motion.div>
+          </motion.div>
+          {/* vignettes: dark edges, and a darker left side so the captions read */}
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_95%_at_58%_50%,transparent_55%,rgba(9,9,11,0.9)_100%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(9,9,11,0.88)_0%,rgba(9,9,11,0.62)_26%,rgba(9,9,11,0)_52%)] max-lg:bg-[linear-gradient(0deg,rgba(9,9,11,0)_40%,rgba(9,9,11,0.85)_75%)]" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" />
+        </motion.div>
+
+        {/* chapter title over the opening window */}
+        <motion.div className="pointer-events-none absolute inset-0 grid place-items-center text-center" style={{ opacity: titleOpacity }} aria-hidden>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.4em] text-trace">Chapter 04</p>
+            <p className="mt-4 font-display text-5xl font-medium tracking-[-0.03em] text-white drop-shadow-[0_4px_30px_rgba(0,0,0,0.8)] md:text-7xl">Lithography</p>
+          </div>
+        </motion.div>
+
+        {/* captions over the picture */}
+        <div className="absolute left-[6vw] top-1/2 w-[min(380px,86vw)] -translate-y-1/2 max-lg:top-[12%] max-lg:translate-y-0">
+          <div className="relative min-h-[280px]">
             {STEPS.map((st, i) => (
               <div key={i} className={`${i === 0 ? 'relative' : 'absolute inset-0'} ${i === active ? '' : 'pointer-events-none'}`}>
                 <Caption show={i === active} kicker={st.kicker} title={st.title} body={st.body} specs={st.specs} />
               </div>
             ))}
-            {/* step progress: the two parts of the chapter */}
-            <ol className="mt-8 flex items-center gap-1.5" aria-hidden>
-              {STEPS.map((_, i) => (
-                <li
-                  key={i}
-                  className={`h-[3px] rounded-full transition-colors duration-500 ${i === FILM_STEPS ? 'ml-3' : ''} ${i < FILM_STEPS ? 'w-6' : 'w-4'} ${i <= active ? (i < FILM_STEPS ? 'bg-trace' : 'bg-molten') : 'bg-white/10'}`}
-                />
-              ))}
-            </ol>
           </div>
-
-          <div className="relative aspect-[16/9] w-full">
-            <Film film={film} opacity={filmO} armed={armed} />
-            <motion.div className="absolute inset-0" style={{ opacity: svgO }} aria-hidden={active < FILM_STEPS}>
-              <CrossSection s={s} />
-            </motion.div>
-          </div>
+          {/* step progress: the two parts of the chapter */}
+          <ol className={`mt-8 flex items-center gap-1.5 transition-opacity duration-500 ${active < 0 ? 'opacity-0' : ''}`} aria-hidden>
+            {STEPS.map((_, i) => (
+              <li
+                key={i}
+                className={`h-[3px] rounded-full transition-colors duration-500 ${i === FILM_STEPS ? 'ml-3' : ''} ${i < FILM_STEPS ? 'w-6' : 'w-4'} ${i <= active ? (i < FILM_STEPS ? 'bg-trace' : 'bg-molten') : 'bg-white/15'}`}
+              />
+            ))}
+          </ol>
         </div>
       </div>
     </div>
@@ -158,7 +196,7 @@ export default function LithographySection() {
 
 function Film({ film, opacity, armed }: { film: MotionValue<number>; opacity: MotionValue<number>; armed: boolean }) {
   return (
-    <motion.div className="absolute inset-0 overflow-hidden rounded-xl bg-ink" style={{ opacity }}>
+    <motion.div className="absolute inset-0 overflow-hidden bg-ink" style={{ opacity }}>
       {/* while frames load: a dark placeholder with the machine’s violet glow */}
       <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_60%_55%,rgba(139,92,246,0.18),transparent)]" />
       <FrameCanvas
@@ -167,7 +205,7 @@ function Film({ film, opacity, armed }: { film: MotionValue<number>; opacity: Mo
         t={film}
         armed={armed}
         label="Inside an EUV lithography machine: tin plasma makes the light, mirrors guide it through the mask and down onto the wafer, which is printed field by field"
-        className="absolute inset-0 h-full w-full object-cover [mask-image:radial-gradient(90%_90%_at_50%_50%,#000_70%,transparent)]"
+        className="absolute inset-0 h-full w-full object-cover [filter:brightness(0.88)_contrast(1.05)]"
       />
     </motion.div>
   );
