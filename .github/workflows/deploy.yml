@@ -10,6 +10,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
@@ -43,5 +44,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/deployments/78ba510b8b00cf3e08afaa7609c5d1354e403337/cancel" || true
+      # GitHub's own "deploy from branch" build may run at the same time and publish the raw
+      # sources; wait for it so this (built) deployment is always the last one
+      - name: Let the branch build finish first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh api -X PUT "repos/$REPO/pages" -f build_type=workflow || true
+          for i in $(seq 1 40); do
+            n=$(gh run list -R "$REPO" --workflow "pages build and deployment" --commit "$SHA" --json status -q '[.[]|select(.status!="completed")]|length' 2>/dev/null || echo 0)
+            [ "${n:-0}" = "0" ] && break
+            sleep 10
+          done
       - id: deployment
         uses: actions/deploy-pages@v4
