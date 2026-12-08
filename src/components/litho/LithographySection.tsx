@@ -1,6 +1,5 @@
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { kicker } from '../../data/chapters';
 import Caption from '../ui/Caption';
 import CrossSection from './CrossSection';
 import FrameCanvas from './FrameCanvas';
@@ -9,25 +8,20 @@ type Step = { kicker: string; title: string; body: string; specs?: { label: stri
 
 /**
  * Chapter 04 in two parts.
- * Stops 0–3: one continuous 3D film of the EUV machine (Blender, public/litho/machine/f000.webp …).
- * Stops 4–6: one continuous SVG cross-section of the chip.
+ * Stops 0–2: one continuous 3D film of the EUV machine (Blender, public/litho/machine/f000.webp …).
+ * Stops 3–5: one continuous SVG cross-section of the chip.
  * The film ends looking down on one exposed field; the SVG starts on the same field.
  */
 const STEPS: Step[] = [
   {
-    kicker: kicker('lithography', 'Lithography'),
-    title: 'Printing with light.',
-    body: 'A GPU’s circuits are not carved. They are printed with light, one layer at a time, by one of the most complex machines ever built.',
+    kicker: 'Step 1 · Light',
+    title: 'Light from exploding tin.',
+    body: 'Droplets of molten tin are hit by a laser tens of thousands of times a second. Each one flashes into plasma hotter than the surface of the Sun and glows in extreme ultraviolet.',
     specs: [
       { label: 'Light', value: 'EUV · 13.5 nm' },
       { label: 'Made by', value: 'ASML · Netherlands' },
       { label: 'Precision', value: 'Nanometres' },
     ],
-  },
-  {
-    kicker: 'Step 1 · Light',
-    title: 'Light from exploding tin.',
-    body: 'Droplets of molten tin are hit by a laser tens of thousands of times a second. Each one flashes into plasma hotter than the surface of the Sun and glows in extreme ultraviolet.',
   },
   {
     kicker: 'Step 2 · Mirrors',
@@ -62,7 +56,7 @@ const STEPS: Step[] = [
 ];
 
 const N = STEPS.length;
-const FILM_STEPS = 4; // stops 0–3 are the 3D film
+const FILM_STEPS = 3; // stops 0–2 are the 3D film
 const PER = 95; // vh of scroll per stop
 const SPAN = N + 0.4; // the entry takes the first stop-length, a short exit the rest
 const LEN = SPAN * PER + 100;
@@ -70,11 +64,14 @@ const stopAt = (i: number) => (i + 1) / SPAN;
 
 // film: 162 frames (Blender frames 38–360, every 2nd). Frame shown at each stop:
 const FRAMES = 162;
-const ANCHOR = [6, 25, 83, 140]; // wide view · plasma lit · light reached the wafer · fields printing
-const FILM_END = stopAt(3) + 0.5 * (stopAt(4) - stopAt(3)); // last frame (top view of one field)
+const ANCHOR = [25, 83, 140]; // plasma lit · light reached the wafer · fields printing
+// the camera descends to the wafer in frames 83–113 and then moves slowly: give the descent
+// more scroll (and so more time) than the rest, so the move is even, not rushed
+const DESCENT = [0.7, 113];
+const FILM_END = stopAt(2) + 0.5 * (stopAt(3) - stopAt(2)); // last frame (top view of one field)
 const XF = 0.35 / SPAN / 2; // half-width of the 3D → SVG cross-fade
 // seconds one gesture takes to play into each stop (the film needs time to be seen)
-const GLIDE = [1.6, 2.2, 2.8, 2.6, 2.2, 2.2, 2.2];
+const GLIDE = [3.4, 3.0, 4.6, 3.4, 4.2, 3.4];
 const filmUrl = (i: number) => `litho/machine/f${String(i).padStart(3, '0')}.webp`;
 
 /**
@@ -100,7 +97,8 @@ export default function LithographySection() {
 
   useMotionValueEvent(p, 'change', (v) => {
     let k = -1;
-    for (let i = 0; i < N; i++) if (v >= stopAt(i) - 0.32 / SPAN) k = i;
+    if (v >= stopAt(0) * 0.6) k = 0;
+    for (let i = 1; i < N; i++) if (v >= stopAt(i - 1) + 0.12 / SPAN) k = i;
     setActive((prev) => (prev === k ? prev : k));
   });
 
@@ -120,14 +118,14 @@ export default function LithographySection() {
   // scroll → film position (0..1), piecewise so every stop lands on its key frame
   const film = useTransform(
     p,
-    [0, stopAt(0), stopAt(1), stopAt(2), stopAt(3), FILM_END],
-    [0, ANCHOR[0], ANCHOR[1], ANCHOR[2], ANCHOR[3], FRAMES - 1].map((f) => f / (FRAMES - 1)),
+    [0, stopAt(0), stopAt(1), stopAt(1) + DESCENT[0] * (stopAt(2) - stopAt(1)), stopAt(2), FILM_END],
+    [0, ANCHOR[0], ANCHOR[1], DESCENT[1], ANCHOR[2], FRAMES - 1].map((f) => f / (FRAMES - 1)),
     { clamp: true },
   );
   const filmO = useTransform(p, [FILM_END - XF, FILM_END + XF], [1, 0]);
   const svgO = useTransform(p, [FILM_END - XF, FILM_END + XF], [0, 1]);
   // scroll → SVG story position 0..3
-  const s = useTransform(p, [FILM_END - XF, stopAt(4), stopAt(5), stopAt(6)], [0, 1, 2, 3], { clamp: true });
+  const s = useTransform(p, [FILM_END - XF, stopAt(3), stopAt(4), stopAt(5)], [0, 1, 2, 3], { clamp: true });
 
   return (
     <div ref={outer} className="relative" style={{ height: `${LEN}vh` }}>
@@ -154,14 +152,14 @@ export default function LithographySection() {
             <Film film={film} opacity={filmO} armed={armed} />
             <motion.div className="absolute inset-0" style={{ opacity: svgO }} aria-hidden={active < FILM_STEPS}>
               <div className="tech-grid pointer-events-none absolute inset-0 opacity-25 [mask-image:radial-gradient(70%_70%_at_62%_50%,#000,transparent)]" />
-              <div className="absolute right-[5%] top-1/2 aspect-[3/2] w-[min(58vw,1000px)] -translate-y-1/2 max-lg:inset-x-4 max-lg:top-auto max-lg:bottom-[8%] max-lg:w-auto max-lg:translate-y-0">
+              <div className="absolute bottom-[10%] left-[calc(11vw+380px)] right-[220px] top-[10%] max-lg:inset-x-4 max-lg:bottom-[6%] max-lg:top-[52%]">
                 <CrossSection s={s} />
               </div>
             </motion.div>
           </motion.div>
           {/* vignettes: dark edges, and a darker left side so the captions read */}
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_95%_at_58%_50%,transparent_55%,rgba(9,9,11,0.9)_100%)]" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(9,9,11,0.88)_0%,rgba(9,9,11,0.62)_26%,rgba(9,9,11,0)_52%)] max-lg:bg-[linear-gradient(0deg,rgba(9,9,11,0)_40%,rgba(9,9,11,0.85)_75%)]" />
+          <motion.div style={{ opacity: filmO }} className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(9,9,11,0.88)_0%,rgba(9,9,11,0.62)_26%,rgba(9,9,11,0)_52%)] max-lg:bg-[linear-gradient(0deg,rgba(9,9,11,0)_40%,rgba(9,9,11,0.85)_75%)]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" />
         </motion.div>
 
