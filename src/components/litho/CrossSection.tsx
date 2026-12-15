@@ -1,4 +1,5 @@
-import { motion, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { C } from './LithoVisuals';
 
 /**
@@ -40,19 +41,62 @@ const GATES = [95, 160, 235, 312, 385, 457, 512];
 
 type S = { s: MotionValue<number> };
 
-/** the field seen from above, matching the last frame of the 3D film */
-function TopView({ s }: S) {
-  const opacity = useTransform(s, [0, 0.12, 0.32], [1, 1, 0]);
-  const scale = useTransform(s, [0, 0.32], [1.15, 0.7]);
+/**
+ * Wafer → cross-section, short and in one move: the whole wafer seen straight from above
+ * (where the film ends) tips onto its side until only its edge is left, and the edge widens
+ * into the cross-section.
+ */
+const lerp = (v: number, a: number, b: number, x: number, y: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  const e = t * t * (3 - 2 * t); // smoothstep
+  return x + (y - x) * e;
+};
+const CX = W / 2;
+const CY = H / 2 + 10;
+const R = 150;
+function WaferFlip({ s }: S) {
+  // SVG transform attributes (in drawing units, independent of the moving frame)
+  const disc = useRef<SVGGElement>(null);
+  const edge = useRef<SVGGElement>(null);
+  const place = (v: number) => {
+    const z = lerp(v, 0, 0.06, 1.06, 1);
+    const wide = lerp(v, 0.17, 0.25, 1, 1.6);
+    const sy = z * lerp(v, 0.05, 0.17, 1, 0.03);
+    disc.current?.setAttribute('transform', `translate(${CX} ${CY}) scale(${z * wide} ${sy}) translate(${-CX} ${-CY})`);
+    edge.current?.setAttribute('transform', `translate(${CX} ${CY}) scale(${wide} 1) translate(${-CX} ${-CY})`);
+  };
+  useMotionValueEvent(s, 'change', place);
+  useEffect(() => place(s.get()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const discO = useTransform(s, [0, 0.14, 0.18], [1, 1, 0]);
+  const edgeO = useTransform(s, [0.12, 0.17, 0.22, 0.28], [0, 1, 1, 0]);
   const cells = [];
-  for (let y = -10; y < H + 20; y += 74) for (let x = -20; x < W + 40; x += 92) cells.push([x, y]);
+  // a grid of fields with one centred on the middle: the field the film ended on
+  for (let y = CY - 38 * 4; y <= CY + R; y += 38) for (let x = CX - 23 - 46 * 4; x < CX + R; x += 46) cells.push([x, y]);
   return (
-    <motion.g style={{ opacity, scale, transformOrigin: `${W / 2}px ${H / 2}px` }}>
-      <rect x={-40} y={-40} width={W + 80} height={H + 80} fill="#1b1a24" />
-      {cells.map(([x, y], i) => (
-        <rect key={i} x={x} y={y} width={86} height={68} fill={i % 5 === 2 ? 'rgba(233,213,255,0.32)' : 'rgba(167,139,250,0.22)'} stroke="rgba(200,190,255,0.45)" strokeWidth={1.2} />
-      ))}
-    </motion.g>
+    <g>
+      <motion.g style={{ opacity: discO }}>
+        <g ref={disc}>
+        <clipPath id="xs-disc">
+          <circle cx={CX} cy={CY} r={R - 4} />
+        </clipPath>
+        <circle cx={CX} cy={CY} r={R} fill="#1b1a24" stroke="rgba(200,190,255,0.5)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <g clipPath="url(#xs-disc)">
+          {cells.map(([x, y], i) => {
+            const here = x + 23 === CX && y === CY;
+            return <rect key={i} x={x + 1} y={y - 18} width={44} height={36} fill={here ? 'rgba(233,213,255,0.55)' : 'rgba(167,139,250,0.22)'} stroke="rgba(200,190,255,0.4)" strokeWidth={0.6} vectorEffect="non-scaling-stroke" />;
+          })}
+        </g>
+        <circle cx={CX} cy={CY + R - 3} r={4} fill={INK} />
+        </g>
+      </motion.g>
+      {/* the wafer's edge, as it lies on its side */}
+      <motion.g style={{ opacity: edgeO }}>
+        <g ref={edge}>
+        <rect x={CX - R} y={CY - 4} width={2 * R} height={8} rx={4} fill="url(#xs-si)" stroke="rgba(200,190,255,0.55)" strokeWidth={0.8} vectorEffect="non-scaling-stroke" />
+        <rect x={CX - R} y={CY - 5} width={2 * R} height={2} fill={XS.euv} opacity={0.8} />
+        </g>
+      </motion.g>
+    </g>
   );
 }
 
@@ -132,7 +176,7 @@ function Corners({ s }: S) {
 }
 
 export default function CrossSection({ s }: S) {
-  const section = useTransform(s, [0.1, 0.32], [0, 1]);
+  const section = useTransform(s, [0.2, 0.3], [0, 1]);
   const resist = useTransform(s, [1.32, 1.44], [1, 0]);
   const plasma = useTransform(s, [1.06, 1.12, 1.26, 1.32], [0, 1, 1, 0]);
   const over = useTransform(s, [1.62, 1.7, 1.76, 1.9], [0, 1, 1, 0]);
@@ -142,8 +186,15 @@ export default function CrossSection({ s }: S) {
   const zoom = useTransform(s, [0.1, 2.05, 2.75], [1.2, 1.2, 1]);
   const lift = useTransform(s, [0.1, 2.05, 2.75], [-58, -58, -5]);
 
+  // the frame hugs the drawing: the whole wafer first, then a short strip while there is
+  // one layer, growing with the stack, so the text above and below stays close to it
+  const vbY = useTransform(s, [0, 0.16, 0.26, 2.05, 2.75], [40, 40, 100, 100, 28]);
+  const vbH = useTransform(s, [0, 0.16, 0.26, 2.05, 2.75], [340, 340, 252, 252, 348]);
+  const viewBox = useTransform([vbY, vbH] as MotionValue<number>[], ([y, h]: number[]) => `0 ${y.toFixed(1)} ${W} ${h.toFixed(1)}`);
+  const aspectRatio = useTransform(vbH, (h) => W / h);
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full overflow-hidden" role="img" aria-label="Cross-section of the chip: EUV light exposes the resist, the exposed parts wash away, trenches are etched and filled with copper, and the next layers are built on top">
+    <motion.svg viewBox={viewBox} style={{ aspectRatio }} className="block h-auto w-full overflow-hidden" role="img" aria-label="Cross-section of the chip: EUV light exposes the resist, the exposed parts wash away, trenches are etched and filled with copper, and the next layers are built on top">
       <defs>
         <linearGradient id="xs-si" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2e2e35" />
@@ -209,7 +260,7 @@ export default function CrossSection({ s }: S) {
         </motion.g>
       </motion.g>
 
-      <TopView s={s} />
-    </svg>
+      <WaferFlip s={s} />
+    </motion.svg>
   );
 }

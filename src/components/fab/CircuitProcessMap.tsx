@@ -393,12 +393,7 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
               <Caption
                 kicker={kicker('wafer-line', 'From metal to mirror')}
                 title="Five stations to a mirror-flat wafer."
-                body="The current pauses at every station. Open a card to see the machine at work."
-                specs={[
-                  { label: 'Stations', value: '5' },
-                  { label: 'Ingot to box', value: '3–4 weeks' },
-                  { label: 'Output', value: 'Ø 300 mm' },
-                ]}
+                body="The current pauses at every station. Open the map on a card to see where it happens."
               />
             </div>
           </motion.div>

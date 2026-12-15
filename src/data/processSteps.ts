@@ -40,7 +40,8 @@ export type FabStep = {
   stock: StockClip;
   description: string[];
   facts: { label: string; value: string }[];
-  /** ISO 3166-1 numeric codes highlighted on the mini map */
+  /** the same three facts on every card: Time, Output, then one of the stage's own */
+  /** ISO 3166-1 numeric codes highlighted on the map */
   countries: string[];
   sites: Site[];
 };
@@ -81,9 +82,9 @@ export const fabSteps: FabStep[] = [
       'The rods are broken into chunks and stacked by hand into a crucible made from Spruce Pine quartz. Gloves, gowns and filtered air keep a single fingerprint out of the melt.',
     ],
     facts: [
-      { label: 'Purity', value: '9N–11N' },
+      { label: 'Time', value: 'Days' },
+      { label: 'Output', value: 'Rods · 9N–11N' },
       { label: 'Deposition', value: '≈ 1,100 °C' },
-      { label: 'Largest makers', value: 'Wacker, Hemlock, Tokuyama' },
     ],
     countries: ['276', '840', '392'],
     sites: [
@@ -105,9 +106,9 @@ export const fabSteps: FabStep[] = [
       'Atoms line up behind the seed, layer by layer, at 0.5–2 mm per minute. After two to three days a single crystal 300 mm across and almost two metres long hangs in the furnace.',
     ],
     facts: [
+      { label: 'Time', value: '48–72 h' },
+      { label: 'Output', value: 'Ingot · Ø 300 mm' },
       { label: 'Melt', value: '1,414 °C' },
-      { label: 'Growth time', value: '48–72 h' },
-      { label: 'Ingot', value: 'Ø 300 mm · 300–400 kg' },
     ],
     countries: WAFER_COUNTRIES,
     sites: WAFER_SITES,
@@ -125,9 +126,9 @@ export const fabSteps: FabStep[] = [
       'A wire saw then runs hundreds of steel wires coated with diamond through the ingot at once, cutting it into roughly 1,600 discs in a single pass.',
     ],
     facts: [
-      { label: 'Diameter', value: '300 ± 0.2 mm' },
-      { label: 'Wafers per ingot', value: '≈ 1,600' },
-      { label: 'Kerf loss', value: '≈ 120 µm per cut' },
+      { label: 'Time', value: 'Hours' },
+      { label: 'Output', value: '≈ 1,600 wafers' },
+      { label: 'Kerf loss', value: '≈ 120 µm' },
     ],
     countries: WAFER_COUNTRIES,
     sites: WAFER_SITES,
@@ -145,9 +146,9 @@ export const fabSteps: FabStep[] = [
       'Chemical-mechanical polishing finishes the job. The surface ends up flatter than 50 nanometres across the whole wafer, with roughness below a tenth of a nanometre.',
     ],
     facts: [
-      { label: 'Thickness', value: '775 µm' },
-      { label: 'Site flatness', value: '< 50 nm' },
-      { label: 'Roughness', value: '< 0.1 nm' },
+      { label: 'Time', value: 'Hours' },
+      { label: 'Output', value: 'Mirror · 775 µm' },
+      { label: 'Flatness', value: '< 50 nm' },
     ],
     countries: WAFER_COUNTRIES,
     sites: WAFER_SITES,
@@ -165,9 +166,9 @@ export const fabSteps: FabStep[] = [
       'Approved wafers go 25 at a time into sealed carriers and travel to chip factories in Taiwan, Korea, the USA and beyond. The whole journey from ingot to box takes three to four weeks.',
     ],
     facts: [
-      { label: 'Per carrier', value: '25 wafers' },
-      { label: 'Ingot to box', value: '21–28 days' },
-      { label: 'Top 5 share', value: '> 90% of 300 mm wafers' },
+      { label: 'Time', value: 'Minutes / wafer' },
+      { label: 'Output', value: '25 per carrier' },
+      { label: 'Top 5 share', value: '> 90%' },
     ],
     countries: WAFER_COUNTRIES,
     sites: WAFER_SITES,

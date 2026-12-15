@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { LAYERS, XS } from './CrossSection';
 
 /**
- * Below the cross-section: where we are in the process, what is happening right now,
- * and which colour is which material. Driven by the same `s` (0 → 3) as the drawing.
+ * Around the cross-section, driven by the same `s` (0 → 3) as the drawing:
+ * StatusLine (above it) says what is happening right now; ProcessStrip (below it) shows
+ * where we are in the process and which colour is which material.
  */
 const PHASES: { name: string; from: number; text: string; color: string }[] = [
   { name: 'Expose', from: 0.3, text: 'EUV light lands on the resist and changes it where it hits', color: XS.euvHi },
@@ -23,10 +24,12 @@ const LEGEND: [string, string][] = [
   ['Transistor', XS.gate],
 ];
 
-export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
+/** the current phase, the sentence for it and its colour */
+function useProcess(s: MotionValue<number>) {
   const [phase, setPhase] = useState(-1);
   const [layer, setLayer] = useState(1);
   const [more, setMore] = useState(false);
+  const [turning, setTurning] = useState(false);
   useMotionValueEvent(s, 'change', (v) => {
     let k = -1;
     PHASES.forEach((p, i) => v >= p.from && (k = i));
@@ -36,11 +39,49 @@ export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
     setLayer((p) => (p === n ? p : n));
     const m = v >= 2.82;
     setMore((p) => (p === m ? p : m));
+    const t = v > 0.01;
+    setTurning((p) => (p === t ? p : t));
   });
-  const opacity = useTransform(s, [0.18, 0.32], [0, 1]);
-
   const cur = PHASES[phase];
-  const text = !cur ? '' : cur.name === 'Repeat' ? `Layer ${String(layer).padStart(2, '0')} is built on top${more ? ', and dozens more after it' : ''}` : cur.text;
+  const text = cur
+    ? cur.name === 'Repeat'
+      ? `Layer ${String(layer).padStart(2, '0')} is built on top${more ? ', and dozens more after it' : ''}`
+      : cur.text
+    : turning
+      ? 'The wafer turns on its side: a cut through one field'
+      : '';
+  return { phase, cur, text, color: cur?.color ?? 'rgba(255,255,255,0.7)' };
+}
+
+/** above the drawing: step number and name, and one sentence on what is happening */
+export function StatusLine({ s }: { s: MotionValue<number> }) {
+  const { phase, cur, text, color } = useProcess(s);
+  const opacity = useTransform(s, [0, 0.04], [0, 1]);
+  return (
+    <motion.div className="relative mx-auto h-[46px] w-full max-w-[640px] overflow-hidden text-center" style={{ opacity }} aria-live="polite">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={text}
+          className="absolute inset-x-0"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color }}>
+            {cur ? `${String(phase + 1).padStart(2, '0')} · ${cur.name}` : 'Cross-section'}
+          </p>
+          <p className="mt-1.5 text-[15px] leading-snug text-white/90">{text}</p>
+        </motion.div>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+/** below the drawing: the steps on a hairline, and the legend */
+export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
+  const { phase } = useProcess(s);
+  const opacity = useTransform(s, [0.18, 0.32], [0, 1]);
 
   return (
     <motion.div className="mx-auto w-full max-w-[640px] font-mono" style={{ opacity }}>
@@ -68,25 +109,8 @@ export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
         </ol>
       </div>
 
-      {/* what is happening right now */}
-      <div className="relative mt-5 h-5 overflow-hidden">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={text}
-            className="absolute inset-x-0 text-center text-[12px] tracking-[0.04em]"
-            style={{ color: cur?.color ?? 'transparent' }}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {text}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-
       {/* legend */}
-      <ul className="mt-4 flex justify-center gap-6 text-[9px] uppercase tracking-[0.2em] text-white/40">
+      <ul className="mt-5 flex justify-center gap-6 text-[9px] uppercase tracking-[0.2em] text-white/40">
         {LEGEND.map(([name, color]) => (
           <li key={name} className="flex items-center gap-2">
             <span className="h-2 w-2" style={{ background: color }} />
