@@ -1,5 +1,5 @@
 import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Annotations over the film at the "Mirror to mirror" stop (film frame ≈ 83):
@@ -37,21 +37,33 @@ const NOTES: Note[] = [
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const PAD = 8; // inner padding of a label pill
 
 function Label({ note, i }: { note: Note; i: number }) {
   const { n, text, x, y, to, color, anchor = 'start' } = note;
-  const w = (n.length + text.length + 3) * 5.6 + 14;
-  const bx = anchor === 'start' ? x - 7 : anchor === 'end' ? x - w + 7 : x - w / 2;
+  const tRef = useRef<SVGTextElement>(null);
+  const [box, setBox] = useState<{ x: number; w: number } | null>(null);
+  // the pill is sized from the real text, once the font is in, so the text never spills out
+  useLayoutEffect(() => {
+    const measure = () => {
+      const b = tRef.current?.getBBox();
+      if (b && b.width) setBox({ x: b.x - PAD, w: b.width + PAD * 2 });
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+  }, []);
+  const bx = box?.x ?? x;
+  const w = box?.w ?? 0;
+  // the leader line ends at the pill edge nearest to the part it points at
+  const ex = to[0] < bx ? bx : to[0] > bx + w ? bx + w : to[0];
+  const ey = to[1] < y - 12 ? y - 12 : y + 5;
   return (
-    <motion.g
-      variants={{ hide: { opacity: 0, y: 4 }, show: { opacity: 1, y: 0, transition: { delay: 0.25 + i * 0.28, duration: 0.5, ease } } }}
-    >
-      <line x1={to[0]} y1={to[1]} x2={anchor === 'middle' ? x : bx + (anchor === 'start' ? 0 : w)} y2={anchor === 'middle' ? y + 6 : y - 3} stroke={color} strokeWidth={0.8} opacity={0.8} />
-      <rect x={bx} y={y - 12} width={w} height={17} rx={8.5} fill="rgba(9,9,11,0.78)" stroke={color} strokeOpacity={0.5} strokeWidth={0.6} />
-      <text x={anchor === 'middle' ? x : anchor === 'start' ? x : x} y={y} textAnchor={anchor} fontFamily="JetBrains Mono, monospace" fontSize={9} letterSpacing="0.9" fill="rgba(255,255,255,0.92)">
+    <motion.g variants={{ hide: { opacity: 0, y: 4 }, show: { opacity: 1, y: 0, transition: { delay: 0.25 + i * 0.28, duration: 0.5, ease } } }}>
+      {box && <line x1={to[0]} y1={to[1]} x2={ex} y2={ey} stroke={color} strokeWidth={0.8} opacity={0.8} />}
+      {box && <rect x={bx} y={y - 12} width={w} height={17} rx={8.5} fill="rgba(9,9,11,0.82)" stroke={color} strokeOpacity={0.55} strokeWidth={0.6} />}
+      <text ref={tRef} x={x} y={y} textAnchor={anchor} fontFamily="JetBrains Mono, monospace" fontSize={9} letterSpacing="0.9" fill="rgba(255,255,255,0.92)">
         <tspan fill={color}>{n}</tspan>
-        {'  '}
-        {text.toUpperCase()}
+        <tspan dx={7}>{text.toUpperCase()}</tspan>
       </text>
     </motion.g>
   );
@@ -116,9 +128,12 @@ export default function MirrorGuide({ film, frames }: { film: MotionValue<number
         {PROJ.map(([x, y], i) => (
           <Ring key={`p${i}`} x={x} y={y} color={CYAN} i={i + 6} />
         ))}
-        {NOTES.map((n, i) => (
-          <Label key={n.n} note={n} i={i} />
-        ))}
+        {/* on narrow screens the picture is cropped and the caption sits on top: rings only */}
+        <g className="max-lg:hidden">
+          {NOTES.map((n, i) => (
+            <Label key={n.n} note={n} i={i} />
+          ))}
+        </g>
       </motion.g>
     </motion.svg>
   );

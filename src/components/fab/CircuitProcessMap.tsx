@@ -123,6 +123,7 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
   const { scrollYProgress: entry } = useScroll({ target: outerRef, offset: ['start end', 'start start'] });
   const along = useMotionValue(0);
   const smooth = useSpring(along, { stiffness: 140, damping: 30, mass: 0.5 });
+  const lastP = useRef(0);
   const compute = () => {
     const e = entry.get();
     const startY = Math.min((size.h / 2) / s, LABEL_STOP_Y * 0.8); // head at mid-screen when the board pins
@@ -140,9 +141,13 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
     });
     xs.push(1);
     ys.push(1);
-    const v = lerp(scrollYProgress.get(), xs, ys);
+    const pNow = scrollYProgress.get();
+    const v = lerp(pNow, xs, ys);
     along.set(v);
-    if (Math.abs(v - smooth.get()) > 0.15) smooth.jump(v); // a jump, not a scroll: don't replay the route
+    // only a real jump of the page (a chapter link) skips the animation; while the reader
+    // scrolls or glides, the current always flows, even when it trails behind for a moment
+    if (Math.abs(pNow - lastP.current) > 0.12) smooth.jump(v);
+    lastP.current = pNow;
   };
   useMotionValueEvent(entry, 'change', compute);
   useMotionValueEvent(scrollYProgress, 'change', compute);
@@ -209,10 +214,11 @@ export default function CircuitProcessMap({ steps: allSteps, teaser = false }: P
       <div ref={outerRef} className="relative" style={{ height: `${OUTER}vh` }}>
         {/* story points for the magnetic and guided scroll: the chapter label, then every station */}
         {stops.map((st, i) => (
-          <div key={i} id={i === 0 ? 'wafer-line' : undefined} data-snap data-guide="route" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${st * (OUTER - 100)}vh` }} />
+          <div key={i} id={i === 0 ? 'wafer-line' : undefined} data-snap data-guide="route" data-guide-duration={i === 0 ? undefined : 1.8} aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${st * (OUTER - 100)}vh` }} />
         ))}
         {/* end of the route: the trace runs on into the next block */}
-        <div data-guide="route" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${OUTER - 100}vh` }} />
+        {/* the end of the route also starts the bridge: one gesture carries on into chapter 04 */}
+        <div data-guide="route bridge" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${OUTER - 100}vh` }} />
         <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
           <motion.div className="absolute left-0 top-0 w-full will-change-transform" style={{ y: camY, height: H * s }}>
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H * s} className="block overflow-visible" aria-hidden>

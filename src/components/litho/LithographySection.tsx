@@ -118,7 +118,11 @@ export default function LithographySection() {
   const titleO = useTransform(p, [0, stopAt(0) * 0.35, stopAt(0) * 0.7], [1, 1, 0]);
   const titleQ = useTransform(q, [0.45, 0.9], [0, 1]);
   const titleOpacity = useTransform([titleO, titleQ] as MotionValue<number>[], ([a, b]: number[]) => a * b);
-  const exitO = useTransform(p, [stopAt(N - 1) + 0.15 / SPAN, 1], [1, 0.25]);
+  const exitO = useTransform(p, [stopAt(N - 1) + 0.15 / SPAN, 1], [1, 0.07]);
+  const capExitO = useTransform(p, [stopAt(N - 1) + 0.12 / SPAN, stopAt(N - 1) + 0.3 / SPAN], [1, 0]);
+  // end of the story so far: the next chapter is named, so the page never just goes dark
+  const endO = useTransform(p, [stopAt(N - 1) + 0.25 / SPAN, 1], [0, 1]);
+  const endY = useTransform(p, [stopAt(N - 1) + 0.25 / SPAN, 1], [24, 0]);
 
   // scroll → film position (0..1), piecewise so every stop lands on its key frame
   const film = useTransform(
@@ -135,7 +139,7 @@ export default function LithographySection() {
   return (
     <div ref={outer} className="relative" style={{ height: `${LEN}vh` }}>
       {/* chapter start: the magnetic scroll lands here, the next gesture plays the entry */}
-      <div data-snap data-guide="litho" aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px" />
+      <div data-snap data-guide="bridge litho" data-guide-duration={1.8} aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px" />
       {STEPS.map((_, i) => (
         <div
           key={i}
@@ -188,8 +192,19 @@ export default function LithographySection() {
           </div>
         </motion.div>
 
+        {/* the end of the published story */}
+        <motion.div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-[radial-gradient(60%_55%_at_50%_50%,rgba(9,9,11,0.97),rgba(9,9,11,0.85)_60%,rgba(9,9,11,0.6))] px-6 text-center" style={{ opacity: endO, y: endY }}>
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.35em] text-molten">Next · Chapter 05</p>
+            <p className="mt-4 font-display text-4xl font-medium tracking-[-0.02em] text-white md:text-6xl">Cutting the wafer.</p>
+            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-zinc-400">
+              The finished wafer is sawn into hundreds of chips, each tested and packaged. This chapter is in the making.
+            </p>
+          </div>
+        </motion.div>
+
         {/* captions over the picture */}
-        <div className="absolute left-[6vw] top-1/2 w-[min(380px,86vw)] -translate-y-1/2 max-lg:top-[12%] max-lg:translate-y-0">
+        <motion.div style={{ opacity: capExitO }} className="absolute left-[6vw] top-1/2 w-[min(380px,86vw)] -translate-y-1/2 max-lg:top-[12%] max-lg:translate-y-0">
           <div className="relative min-h-[280px]">
             {STEPS.map((st, i) => (
               <div key={i} className={`${i === 0 ? 'relative' : 'absolute inset-0'} ${i === active ? '' : 'pointer-events-none'}`}>
@@ -206,7 +221,7 @@ export default function LithographySection() {
               />
             ))}
           </ol>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

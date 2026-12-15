@@ -103,7 +103,7 @@ export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
                   boxShadow: i === phase ? `0 0 12px ${p.color}` : 'none',
                 }}
               />
-              <span className={`text-[9px] uppercase tracking-[0.22em] transition-colors duration-500 ${i === phase ? 'text-white' : i < phase ? 'text-white/45' : 'text-white/20'}`}>{p.name}</span>
+              <span className={`text-[9px] uppercase tracking-[0.22em] transition-colors max-sm:text-[7.5px] max-sm:tracking-[0.06em] duration-500 ${i === phase ? 'text-white' : i < phase ? 'text-white/45' : 'text-white/20'}`}>{p.name}</span>
             </li>
           ))}
         </ol>

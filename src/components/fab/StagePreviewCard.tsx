@@ -54,11 +54,12 @@ export default function StagePreviewCard({ step, onOpen }: Props) {
           {step.location}
         </p>
         <p className="text-[15px] leading-relaxed text-zinc-300">{step.description[0]}</p>
-        <dl className="grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+        {/* the same three facts on every card, each centred in its own column */}
+        <dl className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-4 text-center">
           {step.facts.map((f) => (
-            <div key={f.label}>
+            <div key={f.label} className="px-2">
               <dt className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">{f.label}</dt>
-              <dd className="mt-1 font-mono text-[13px] text-white" style={{ fontVariantNumeric: 'tabular-nums' }}>{f.value}</dd>
+              <dd className="mt-1.5 font-mono text-[13px] text-white" style={{ fontVariantNumeric: 'tabular-nums' }}>{f.value}</dd>
             </div>
           ))}
         </dl>
