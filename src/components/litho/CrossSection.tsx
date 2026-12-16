@@ -128,11 +128,11 @@ export const LAYERS = [2, 3, 4, 5, 6].map((k, i) => {
   const h = 30 + i * 2;
   let top = D0;
   for (let j = 0; j <= i; j++) top -= 30 + j * 2 + 4;
-  return { k, top, h, start: 2.08 + i * 0.15 };
+  return { k, top, h, start: 2.04 + i * 0.1 };
 });
 function Layer({ k, top, h, start, s }: { k: number; top: number; h: number; start: number; s: MotionValue<number> }) {
-  const opacity = useTransform(s, [start, start + 0.1], [0, 1]);
-  const y = useTransform(s, [start, start + 0.14], [-30, 0]);
+  const opacity = useTransform(s, [start, start + 0.07], [0, 1]);
+  const y = useTransform(s, [start, start + 0.1], [-30, 0]);
   const along = k % 2 === 0; // even layers run along the section, odd ones across it
   const pitch = 34 + k * 8;
   const wires: [number, number][] = [];
@@ -161,29 +161,29 @@ function Layer({ k, top, h, start, s }: { k: number; top: number; h: number; sta
  * (layer 06 ends at y ≈ 55 once the close-up is over).
  */
 const STACK_TOP = 51;
-export const GHOSTS = Array.from({ length: 14 }, (_, i) => ({
+export const GHOSTS = Array.from({ length: 10 }, (_, i) => ({
   k: 7 + i,
-  top: STACK_TOP - (i + 1) * 26,
-  start: 2.8 + i * 0.012,
+  top: STACK_TOP - (i + 1) * 34,
+  start: 2.6 + i * 0.026,
 }));
 function Ghost({ k, top, start, s }: { k: number; top: number; start: number; s: MotionValue<number> }) {
-  const fade = 1 - (k - 7) / 40; // a little dimmer towards the top
+  const fade = 1 - (k - 7) / 30; // a little dimmer towards the top
   const opacity = useTransform(s, [start, start + 0.02], [0, fade]);
   const y = useTransform(s, [start, start + 0.03], [-16, 0]);
   const along = k % 2 === 0;
   return (
     <motion.g style={{ opacity, y }}>
       {[X0 + 50 + (k % 4) * 30, X0 + 260 - (k % 3) * 20, X0 + 400 + (k % 2) * 30].map((vx, i) => (
-        <rect key={`v${i}`} x={vx} y={top + 22} width={8} height={4} fill={XS.copper} opacity={0.9} />
+        <rect key={`v${i}`} x={vx} y={top + 30} width={8} height={4} fill={XS.copper} opacity={0.9} />
       ))}
-      <rect x={X0} y={top} width={X1 - X0} height={22} fill={k % 2 ? XS.diel : XS.dielAlt} stroke={EDGE} strokeWidth={0.6} />
+      <rect x={X0} y={top} width={X1 - X0} height={30} fill={k % 2 ? XS.diel : XS.dielAlt} stroke={EDGE} strokeWidth={0.6} />
       {along ? (
         <>
-          <rect x={X0 + 14} y={top + 7} width={200 + (k % 3) * 20} height={8} fill="url(#xs-cu)" />
-          <rect x={X0 + 250 + (k % 3) * 10} y={top + 7} width={200 - (k % 3) * 20} height={8} fill="url(#xs-cu)" />
+          <rect x={X0 + 14} y={top + 9} width={200 + (k % 3) * 20} height={12} fill="url(#xs-cu)" />
+          <rect x={X0 + 250 + (k % 3) * 10} y={top + 9} width={200 - (k % 3) * 20} height={12} fill="url(#xs-cu)" />
         </>
       ) : (
-        Array.from({ length: 9 }, (_, i) => <rect key={i} x={X0 + 22 + i * 52 + (k % 2) * 8} y={top + 3} width={18} height={16} fill="url(#xs-cu)" />)
+        Array.from({ length: 9 }, (_, i) => <rect key={i} x={X0 + 22 + i * 52 + (k % 2) * 8} y={top + 3} width={18} height={24} fill="url(#xs-cu)" />)
       )}
     </motion.g>
   );
@@ -198,7 +198,7 @@ function Corners({ s }: S) {
   const bottom = BASE + 12;
   const tl = useTransform(top, (y) => `M${L + d} ${y} H${L} V${y + d}`);
   const tr = useTransform(top, (y) => `M${R - d} ${y} H${R} V${y + d}`);
-  const gone = useTransform(s, [2.76, 2.84], [1, 0]); // the stack outgrows the frame
+  const gone = useTransform(s, [2.56, 2.62], [1, 0]); // the stack outgrows the frame
   return (
     <motion.g stroke="rgba(255,255,255,0.22)" strokeWidth={0.8} fill="none" vectorEffect="non-scaling-stroke" style={{ opacity: gone }}>
       <motion.path d={tl} />
@@ -217,16 +217,16 @@ export default function CrossSection({ s }: S) {
   const pad = useTransform(s, [1.74, 1.92], [X0 - 170, X1 + 10]);
   const padO = useTransform(s, [1.72, 1.76, 1.9, 1.93], [0, 1, 1, 0]);
   // close-up on the first layer, then pull back as the stack grows; kept centred in the frame
-  const zoom = useTransform(s, [0.1, 2.05, 2.75], [1.2, 1.2, 1]);
-  const lift = useTransform(s, [0.1, 2.05, 2.75], [-58, -58, -5]);
+  const zoom = useTransform(s, [0.1, 2.05, 2.55], [1.2, 1.2, 1]);
+  const lift = useTransform(s, [0.1, 2.05, 2.55], [-58, -58, -5]);
   // at the end the stack is allowed past the frame, up and out of the screen
   const [escape, setEscape] = useState(false);
-  useMotionValueEvent(s, 'change', (v) => setEscape((e) => (e === v > 2.78 ? e : v > 2.78)));
+  useMotionValueEvent(s, 'change', (v) => setEscape((e) => (e === v > 2.58 ? e : v > 2.58)));
 
   // the frame hugs the drawing: the whole wafer first, then a short strip while there is
   // one layer, growing with the stack, so the text above and below stays close to it
-  const vbY = useTransform(s, [0, 0.16, 0.26, 2.05, 2.75], [40, 40, 100, 100, 28]);
-  const vbH = useTransform(s, [0, 0.16, 0.26, 2.05, 2.75], [340, 340, 252, 252, 348]);
+  const vbY = useTransform(s, [0, 0.16, 0.26, 2.05, 2.55], [40, 40, 100, 100, 28]);
+  const vbH = useTransform(s, [0, 0.16, 0.26, 2.05, 2.55], [340, 340, 252, 252, 348]);
   const viewBox = useTransform([vbY, vbH] as MotionValue<number>[], ([y, h]: number[]) => `0 ${y.toFixed(1)} ${W} ${h.toFixed(1)}`);
   const aspectRatio = useTransform(vbH, (h) => W / h);
 

@@ -69,17 +69,16 @@ const PER = 95; // vh of scroll per unit
  */
 type Stop = { u: number; cap: number; s?: number; d: number; auto?: number };
 const STOPS: Stop[] = [
-  { u: 1, cap: 0, d: 3.4 }, // light from exploding tin
-  { u: 2, cap: 1, d: 3.2 }, // mirror to mirror
-  { u: 3, cap: 2, d: 3.8, auto: 1200 }, // field by field: plays on by itself into the cross-section
-  { u: 4.2, cap: 3, s: 0.56, d: 8 }, // expose
-  { u: 4.85, cap: 3, s: 1.0, d: 4.4 }, // develop
-  { u: 5.5, cap: 4, s: 1.31, d: 4 }, // etch
-  { u: 5.95, cap: 4, s: 1.43, d: 2.8 }, // strip
-  { u: 6.5, cap: 4, s: 1.71, d: 4 }, // fill
-  { u: 7.0, cap: 4, s: 2.0, d: 3.8 }, // polish
-  { u: 7.6, cap: 5, s: 2.45, d: 4.6 }, // first new layers
-  { u: 8.2, cap: 5, s: 3.0, d: 6 }, // and again
+  { u: 1, cap: 0, d: 2.6 }, // light from exploding tin
+  { u: 2, cap: 1, d: 2.6 }, // mirror to mirror
+  { u: 3, cap: 2, d: 3, auto: 900 }, // field by field: plays on by itself into the cross-section
+  { u: 4.2, cap: 3, s: 0.56, d: 6 }, // expose
+  { u: 4.85, cap: 3, s: 1.0, d: 2.4 }, // develop
+  { u: 5.5, cap: 4, s: 1.31, d: 2.2 }, // etch
+  { u: 5.95, cap: 4, s: 1.43, d: 1.4 }, // strip
+  { u: 6.5, cap: 4, s: 1.71, d: 2.2 }, // fill
+  { u: 7.0, cap: 4, s: 2.0, d: 2 }, // polish
+  { u: 7.8, cap: 5, s: 3.0, d: 4 }, // layer after layer, out of the screen
 ];
 const LAST_U = STOPS[STOPS.length - 1].u;
 const SPAN = LAST_U + 0.4; // the entry takes the first unit, a short exit the rest

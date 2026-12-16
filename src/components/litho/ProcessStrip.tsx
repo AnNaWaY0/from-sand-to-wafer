@@ -37,7 +37,7 @@ function useProcess(s: MotionValue<number>) {
     let n = 1;
     for (const l of [...LAYERS, ...GHOSTS]) if (v >= l.start + 0.01) n = l.k;
     setLayer((p) => (p === n ? p : n));
-    const m = v >= 2.96;
+    const m = v >= 2.92;
     setMore((p) => (p === m ? p : m));
     const t = v > 0.01;
     setTurning((p) => (p === t ? p : t));
@@ -56,7 +56,7 @@ function useProcess(s: MotionValue<number>) {
 /** above the drawing: step number and name, and one sentence on what is happening */
 export function StatusLine({ s }: { s: MotionValue<number> }) {
   const { phase, cur, text, color } = useProcess(s);
-  const opacity = useTransform(s, [0, 0.04, 2.76, 2.82], [0, 1, 1, 0]); // gone when the stack climbs past it
+  const opacity = useTransform(s, [0, 0.04, 2.56, 2.62], [0, 1, 1, 0]); // gone when the stack climbs past it
   return (
     <motion.div className="relative mx-auto h-[46px] w-full max-w-[640px] overflow-hidden text-center" style={{ opacity }} aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
