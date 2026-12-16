@@ -28,7 +28,7 @@ const STEPS: Step[] = [
   {
     kicker: 'Step 2 · Mirrors',
     title: 'Mirror to mirror.',
-    body: 'Glass and even air swallow this light, so it travels through a vacuum, bounced from mirror to mirror. At the top it reflects off the mask, the blueprint of one layer. More mirrors then shrink that picture four times and aim it at the wafer.',
+    body: 'Glass and even air swallow this light, so it travels through a vacuum, bounced from mirror to mirror. At the top it reflects off the mask, the blueprint of one layer. More mirrors then shrink that picture and aim it at the wafer.',
   },
   {
     kicker: 'Step 3 · Expose',
@@ -58,25 +58,47 @@ const STEPS: Step[] = [
 ];
 
 const N = STEPS.length;
-const FILM_STEPS = 3; // stops 0–2 are the 3D film
-const PER = 95; // vh of scroll per stop
-const SPAN = N + 0.4; // the entry takes the first stop-length, a short exit the rest
-const LEN = SPAN * PER + 100;
-const stopAt = (i: number) => (i + 1) / SPAN;
+const FILM_STEPS = 3; // captions 0–2 belong to the 3D film
+const PER = 95; // vh of scroll per unit
 
-// film: 162 frames (Blender frames 38–360, every 2nd). Frame shown at each stop:
+/**
+ * Every place the guided scroll rests, in scroll units (1 unit = PER vh).
+ * cap: the caption shown there. s: position of the SVG story at that stop (0–3), where each
+ * sub-step of the cross-section gets its own stop, so nothing happens too fast to follow.
+ * d: seconds one gesture takes to play into the stop.
+ */
+type Stop = { u: number; cap: number; s?: number; d: number; auto?: number };
+const STOPS: Stop[] = [
+  { u: 1, cap: 0, d: 3.4 }, // light from exploding tin
+  { u: 2, cap: 1, d: 3.2 }, // mirror to mirror
+  { u: 3, cap: 2, d: 3.8, auto: 1200 }, // field by field: plays on by itself into the cross-section
+  { u: 4.2, cap: 3, s: 0.56, d: 8 }, // expose
+  { u: 4.85, cap: 3, s: 1.0, d: 3 }, // develop
+  { u: 5.5, cap: 4, s: 1.31, d: 2.8 }, // etch
+  { u: 5.95, cap: 4, s: 1.43, d: 1.8 }, // strip
+  { u: 6.5, cap: 4, s: 1.71, d: 2.8 }, // fill
+  { u: 7.0, cap: 4, s: 2.0, d: 2.6 }, // polish
+  { u: 7.6, cap: 5, s: 2.45, d: 2.8 }, // first new layers
+  { u: 8.2, cap: 5, s: 3.0, d: 2.8 }, // and again
+];
+const LAST_U = STOPS[STOPS.length - 1].u;
+const SPAN = LAST_U + 0.4; // the entry takes the first unit, a short exit the rest
+const LEN = SPAN * PER + 100;
+const at = (u: number) => u / SPAN; // scroll progress of a unit
+const firstOf = (cap: number) => STOPS.find((x) => x.cap === cap)!;
+const prevOf = (st: Stop) => STOPS[STOPS.indexOf(st) - 1];
+const SVG_STOPS = STOPS.filter((x) => x.s !== undefined);
+
+// film: 162 frames (Blender frames 38–360, every 2nd). Frame shown at each film stop:
 const FRAMES = 162;
 const ANCHOR = [25, 83, 116]; // plasma lit · light reached the wafer · at the wafer, printing begins
-// stop 2 → 3 plays by itself: the fields are printed one after another (frames 116–161),
-// the film turns into the cross-section and the resist is developed
-const AUTO_STOP = 2;
-const FILM_END = stopAt(2) + 0.45 * (stopAt(3) - stopAt(2)); // the film is over: the SVG takes the whole stage
+// the film is over part-way from "field by field" to the first SVG stop: the fields are printed
+// one after another, then the film fades into the cross-section
+const FILM_END = at(3 + 0.55 * (SVG_STOPS[0].u - 3));
 const XF = 0.16 / SPAN; // the 3D → SVG cross-fade, ending at FILM_END
 // last film frame shown: the wafer with its printed fields (later frames dive into one field).
 // TODO (Blender): end the film looking straight down on the whole wafer, to match the SVG start.
 const END_FRAME = 152;
-// seconds one gesture takes to play into each stop (the film needs time to be seen)
-const GLIDE = [3.4, 3.2, 3.8, 11, 4.8, 3.6];
 const filmUrl = (i: number) => `litho/machine/f${String(i).padStart(3, '0')}.webp`;
 
 /**
@@ -101,56 +123,57 @@ export default function LithographySection() {
   }, []);
 
   useMotionValueEvent(p, 'change', (v) => {
+    // a caption appears as the glide into its first stop starts, in step with the picture
     let k = -1;
-    if (v >= stopAt(0) * 0.6) k = 0;
-    for (let i = 1; i < N; i++) if (v >= (i === FILM_STEPS ? FILM_END - XF : stopAt(i - 1) + 0.12 / SPAN)) k = i;
+    if (v >= at(1) * 0.6) k = 0;
+    for (let i = 1; i < N; i++) if (v >= (i === FILM_STEPS ? FILM_END - XF : at(prevOf(firstOf(i)).u + 0.12))) k = i;
     setActive((prev) => (prev === k ? prev : k));
   });
 
   // entry: a rounded window rising from the previous chapter (q), opening to full screen (p)
-  const open = useTransform(p, [0, stopAt(0) * 0.85], [0, 1], { clamp: true });
+  const open = useTransform(p, [0, at(1) * 0.85], [0, 1], { clamp: true });
   const inset = useTransform([q, open] as MotionValue<number>[], ([a, b]: number[]) => {
     const k = (1 - b) * (0.6 + 0.4 * (1 - a));
     return `inset(${(9 * k).toFixed(2)}% ${(16 * k).toFixed(2)}% ${(9 * k).toFixed(2)}% ${(16 * k).toFixed(2)}% round ${(28 * k).toFixed(1)}px)`;
   });
   const stageO = useTransform(q, [0.2, 0.75], [0, 1]);
   const stageY = useTransform(q, [0.2, 1], [80, 0]);
-  const titleO = useTransform(p, [0, stopAt(0) * 0.35, stopAt(0) * 0.7], [1, 1, 0]);
+  const titleO = useTransform(p, [0, at(1) * 0.35, at(1) * 0.7], [1, 1, 0]);
   const titleQ = useTransform(q, [0.45, 0.9], [0, 1]);
   const titleOpacity = useTransform([titleO, titleQ] as MotionValue<number>[], ([a, b]: number[]) => a * b);
-  const exitO = useTransform(p, [stopAt(N - 1) + 0.15 / SPAN, 1], [1, 0.07]);
-  const capExitO = useTransform(p, [stopAt(N - 1) + 0.12 / SPAN, stopAt(N - 1) + 0.3 / SPAN], [1, 0]);
+  const exitO = useTransform(p, [at(LAST_U + 0.15), 1], [1, 0.07]);
+  const capExitO = useTransform(p, [at(LAST_U + 0.12), at(LAST_U + 0.3)], [1, 0]);
   // end of the story so far: the next chapter is named, so the page never just goes dark
-  const endO = useTransform(p, [stopAt(N - 1) + 0.25 / SPAN, 1], [0, 1]);
-  const endY = useTransform(p, [stopAt(N - 1) + 0.25 / SPAN, 1], [24, 0]);
+  const endO = useTransform(p, [at(LAST_U + 0.25), 1], [0, 1]);
+  const endY = useTransform(p, [at(LAST_U + 0.25), 1], [24, 0]);
 
   // scroll → film position (0..1), piecewise so every stop lands on its key frame
   const film = useTransform(
     p,
-    [0, stopAt(0), stopAt(1), stopAt(2), FILM_END],
+    [0, at(1), at(2), at(3), FILM_END],
     [0, ANCHOR[0], ANCHOR[1], ANCHOR[2], END_FRAME].map((f) => f / (FRAMES - 1)),
     { clamp: true },
   );
   const filmO = useTransform(p, [FILM_END - XF, FILM_END], [1, 0]);
   const svgO = useTransform(p, [FILM_END - XF, FILM_END], [0, 1]);
-  // scroll → SVG story position 0..3
-  const s = useTransform(p, [FILM_END, stopAt(3), stopAt(4), stopAt(5)], [0, 1, 2, 3], { clamp: true });
+  // scroll → SVG story position 0..3, landing on each sub-step's stop
+  const s = useTransform(p, [FILM_END, ...SVG_STOPS.map((x) => at(x.u))], [0, ...SVG_STOPS.map((x) => x.s!)], { clamp: true });
 
   return (
     <div ref={outer} className="relative" style={{ height: `${LEN}vh` }}>
       {/* chapter start: the magnetic scroll lands here, the next gesture plays the entry */}
       <div data-snap data-guide="bridge litho" data-guide-duration={1.8} aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px" />
-      {STEPS.map((_, i) => (
+      {STOPS.map((st, i) => (
         <div
           key={i}
           id={i === 0 ? 'lithography' : undefined}
           data-snap
           data-guide="litho"
-          data-guide-duration={GLIDE[i]}
-          data-guide-auto={i === AUTO_STOP ? 1200 : undefined}
+          data-guide-duration={st.d}
+          data-guide-auto={st.auto}
           aria-hidden
           className="pointer-events-none absolute left-0 h-px w-px"
-          style={{ top: `${stopAt(i) * (LEN - 100)}vh` }}
+          style={{ top: `${at(st.u) * (LEN - 100)}vh` }}
         />
       ))}
       <div data-guide="litho" aria-hidden className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `${LEN - 100}vh` }} />

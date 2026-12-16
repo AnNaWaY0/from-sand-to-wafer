@@ -32,7 +32,7 @@ const NOTES: Note[] = [
   { n: '01', text: 'Light source · tin plasma', x: 716, y: 346, to: [728, 400], color: WARM, anchor: 'end' },
   { n: '02', text: 'Mirrors shape the beam', x: 566, y: 118, to: [600, 146], color: CYAN },
   { n: '03', text: 'Mask · blueprint of one layer', x: 465, y: 52, to: [465, 70], color: AMBER, anchor: 'middle' },
-  { n: '04', text: 'Mirrors shrink it 4×', x: 462, y: 392, to: [441, 345], color: CYAN },
+  { n: '04', text: 'Mirrors shrink the image', x: 462, y: 392, to: [441, 345], color: CYAN },
   { n: '05', text: 'Wafer', x: 482, y: 474, to: [440, 506], color: CYAN },
 ];
 
