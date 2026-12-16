@@ -1,5 +1,5 @@
 import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { C } from './LithoVisuals';
 
 /**
@@ -163,40 +163,31 @@ function Layer({ k, top, h, start, s }: { k: number; top: number; h: number; sta
 const STACK_TOP = 51;
 export const GHOSTS = Array.from({ length: 14 }, (_, i) => ({
   k: 7 + i,
-  top: STACK_TOP - (i + 1) * 19,
-  start: 2.84 + i * 0.0085,
+  top: STACK_TOP - (i + 1) * 26,
+  start: 2.8 + i * 0.012,
 }));
 function Ghost({ k, top, start, s }: { k: number; top: number; start: number; s: MotionValue<number> }) {
-  const fade = 1 - (k - 7) / 16; // higher layers fade, as if lost in the distance
+  const fade = 1 - (k - 7) / 40; // a little dimmer towards the top
   const opacity = useTransform(s, [start, start + 0.02], [0, fade]);
   const y = useTransform(s, [start, start + 0.03], [-16, 0]);
   const along = k % 2 === 0;
   return (
     <motion.g style={{ opacity, y }}>
-      <rect x={X0} y={top} width={X1 - X0} height={15} fill={k % 2 ? XS.diel : XS.dielAlt} stroke={EDGE} strokeWidth={0.6} />
+      {[X0 + 50 + (k % 4) * 30, X0 + 260 - (k % 3) * 20, X0 + 400 + (k % 2) * 30].map((vx, i) => (
+        <rect key={`v${i}`} x={vx} y={top + 22} width={8} height={4} fill={XS.copper} opacity={0.9} />
+      ))}
+      <rect x={X0} y={top} width={X1 - X0} height={22} fill={k % 2 ? XS.diel : XS.dielAlt} stroke={EDGE} strokeWidth={0.6} />
       {along ? (
         <>
-          <rect x={X0 + 14} y={top + 5} width={200 + (k % 3) * 20} height={5} fill="url(#xs-cu)" />
-          <rect x={X0 + 250 + (k % 3) * 10} y={top + 5} width={200 - (k % 3) * 20} height={5} fill="url(#xs-cu)" />
+          <rect x={X0 + 14} y={top + 7} width={200 + (k % 3) * 20} height={8} fill="url(#xs-cu)" />
+          <rect x={X0 + 250 + (k % 3) * 10} y={top + 7} width={200 - (k % 3) * 20} height={8} fill="url(#xs-cu)" />
         </>
       ) : (
-        Array.from({ length: 9 }, (_, i) => <rect key={i} x={X0 + 22 + i * 52 + (k % 2) * 8} y={top + 2} width={18} height={11} fill="url(#xs-cu)" />)
+        Array.from({ length: 9 }, (_, i) => <rect key={i} x={X0 + 22 + i * 52 + (k % 2) * 8} y={top + 3} width={18} height={16} fill="url(#xs-cu)" />)
       )}
     </motion.g>
   );
 }
-function useStackZoom(s: MotionValue<number>) {
-  // pull back around the bottom of the drawing, so the stack climbs out of the frame
-  const ref = useRef<SVGGElement>(null);
-  const place = (v: number) => {
-    const z = lerp(v, 2.8, 2.98, 1, 0.56);
-    ref.current?.setAttribute('transform', `translate(${CX} 360) scale(${z}) translate(${-CX} -360)`);
-  };
-  useMotionValueEvent(s, 'change', place);
-  useEffect(() => place(s.get()), []); // eslint-disable-line react-hooks/exhaustive-deps
-  return ref;
-}
-
 /** thin corner marks hugging the drawing as it grows */
 function Corners({ s }: S) {
   const d = 14;
@@ -228,8 +219,9 @@ export default function CrossSection({ s }: S) {
   // close-up on the first layer, then pull back as the stack grows; kept centred in the frame
   const zoom = useTransform(s, [0.1, 2.05, 2.75], [1.2, 1.2, 1]);
   const lift = useTransform(s, [0.1, 2.05, 2.75], [-58, -58, -5]);
-  const stack = useStackZoom(s);
-  const topFade = useTransform(s, [2.86, 2.96], [0, 1]);
+  // at the end the stack is allowed past the frame, up and out of the screen
+  const [escape, setEscape] = useState(false);
+  useMotionValueEvent(s, 'change', (v) => setEscape((e) => (e === v > 2.78 ? e : v > 2.78)));
 
   // the frame hugs the drawing: the whole wafer first, then a short strip while there is
   // one layer, growing with the stack, so the text above and below stays close to it
@@ -239,7 +231,7 @@ export default function CrossSection({ s }: S) {
   const aspectRatio = useTransform(vbH, (h) => W / h);
 
   return (
-    <motion.svg viewBox={viewBox} style={{ aspectRatio }} className="block h-auto w-full overflow-hidden" role="img" aria-label="Cross-section of the chip: EUV light exposes the resist, the exposed parts wash away, trenches are etched and filled with copper, and the next layers are built on top">
+    <motion.svg viewBox={viewBox} style={{ aspectRatio }} className={`block h-auto w-full ${escape ? "overflow-visible" : "overflow-hidden"}`} role="img" aria-label="Cross-section of the chip: EUV light exposes the resist, the exposed parts wash away, trenches are etched and filled with copper, and the next layers are built on top">
       <defs>
         <linearGradient id="xs-si" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2e2e35" />
@@ -276,7 +268,7 @@ export default function CrossSection({ s }: S) {
       </defs>
 
       <motion.g style={{ opacity: section }}>
-       <g ref={stack}>
+       <g>
         <motion.g style={{ y: lift }}>
           <motion.g style={{ scale: zoom, transformOrigin: `${W / 2}px ${BASE}px` }}>
             <Corners s={s} />
@@ -314,8 +306,7 @@ export default function CrossSection({ s }: S) {
         ))}
        </g>
       </motion.g>
-      {/* the stack runs out of the top of the frame */}
-      <motion.rect x={0} y={-400} width={W} height={470} fill="url(#xs-top)" style={{ opacity: topFade }} />
+
 
       <WaferFlip s={s} />
     </motion.svg>

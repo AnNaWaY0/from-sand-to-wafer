@@ -48,10 +48,10 @@ const STEPS: Step[] = [
   {
     kicker: 'Step 6 · Repeat',
     title: 'Again. And again.',
-    body: 'Transistors at the bottom, then layer after layer of copper wiring above them. Each layer is another trip through the machine, and a modern GPU stacks dozens of them.',
+    body: 'Transistors at the bottom, then layer after layer of copper wiring above them. Each layer is another trip through the machine. A modern GPU usually has 15 to 20 of them.',
     specs: [
       { label: 'Transistors', value: 'Tens of billions' },
-      { label: 'Layers', value: 'Dozens' },
+      { label: 'Wiring layers', value: '15–20' },
       { label: 'Next', value: 'Cutting the wafer' },
     ],
   },

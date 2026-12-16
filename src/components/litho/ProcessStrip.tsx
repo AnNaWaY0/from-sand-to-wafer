@@ -37,7 +37,7 @@ function useProcess(s: MotionValue<number>) {
     let n = 1;
     for (const l of [...LAYERS, ...GHOSTS]) if (v >= l.start + 0.01) n = l.k;
     setLayer((p) => (p === n ? p : n));
-    const m = v >= 2.97;
+    const m = v >= 2.96;
     setMore((p) => (p === m ? p : m));
     const t = v > 0.01;
     setTurning((p) => (p === t ? p : t));
@@ -45,22 +45,18 @@ function useProcess(s: MotionValue<number>) {
   const cur = PHASES[phase];
   const text = cur
     ? cur.name === 'Repeat'
-      ? more
-        ? 'And on and on: a modern GPU stacks dozens of layers'
-        : layer <= 6
-          ? `Layer ${String(layer).padStart(2, '0')}: the same steps again, one level higher`
-          : `Layer ${String(layer).padStart(2, '0')} … the stack keeps growing`
+      ? `Layer ${String(layer).padStart(2, '0')}: the same steps again, one level higher`
       : cur.text
     : turning
       ? 'The wafer turns on its side: a cut through one field'
       : '';
-  return { phase, cur, text, color: cur?.color ?? 'rgba(255,255,255,0.7)' };
+  return { phase, cur, text, layer, more, color: cur?.color ?? 'rgba(255,255,255,0.7)' };
 }
 
 /** above the drawing: step number and name, and one sentence on what is happening */
 export function StatusLine({ s }: { s: MotionValue<number> }) {
   const { phase, cur, text, color } = useProcess(s);
-  const opacity = useTransform(s, [0, 0.04], [0, 1]);
+  const opacity = useTransform(s, [0, 0.04, 2.76, 2.82], [0, 1, 1, 0]); // gone when the stack climbs past it
   return (
     <motion.div className="relative mx-auto h-[46px] w-full max-w-[640px] overflow-hidden text-center" style={{ opacity }} aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
@@ -84,11 +80,12 @@ export function StatusLine({ s }: { s: MotionValue<number> }) {
 
 /** below the drawing: the steps on a hairline, and the legend */
 export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
-  const { phase } = useProcess(s);
+  const { phase, layer, more } = useProcess(s);
+  const climbing = layer > 6;
   const opacity = useTransform(s, [0.18, 0.32], [0, 1]);
 
   return (
-    <motion.div className="mx-auto w-full max-w-[640px] font-mono" style={{ opacity }}>
+    <motion.div className="relative mx-auto w-full max-w-[640px] font-mono" style={{ opacity }}>
       {/* steps on a hairline */}
       <div className="relative">
         <div className="absolute left-[calc(100%/14)] right-[calc(100%/14)] top-[3px] h-px bg-white/10" />
@@ -122,6 +119,35 @@ export default function ProcessStrip({ s }: { s: MotionValue<number> }) {
           </li>
         ))}
       </ul>
+
+      {/* while the stack climbs out of the screen: the count, then how many there really are */}
+      <div className={`absolute inset-x-0 top-full mt-5 h-[48px] overflow-hidden text-center transition-opacity duration-500 ${climbing ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={more ? 'more' : 'count'}
+            className="absolute inset-x-0"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {more ? (
+              <>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-amber-400">A modern GPU</p>
+                <p className="mt-1.5 font-sans text-[15px] text-white/90">usually has 15 to 20 layers of copper wiring</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-amber-400">and on, and on</p>
+                <p className="mt-1 text-[20px] tracking-[0.12em] text-white" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  LAYER {String(layer).padStart(2, '0')}
+                </p>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
     </motion.div>
   );
 }
