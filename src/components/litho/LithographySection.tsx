@@ -48,7 +48,7 @@ const STEPS: Step[] = [
   {
     kicker: 'Step 6 · Repeat',
     title: 'Again. And again.',
-    body: 'Transistors at the bottom, a city of copper wiring above. Every new layer goes back through the machine, and a modern GPU is built from dozens of them.',
+    body: 'Transistors at the bottom, then layer after layer of copper wiring above them. Each layer is another trip through the machine, and a modern GPU stacks dozens of them.',
     specs: [
       { label: 'Transistors', value: 'Tens of billions' },
       { label: 'Layers', value: 'Dozens' },
@@ -73,13 +73,13 @@ const STOPS: Stop[] = [
   { u: 2, cap: 1, d: 3.2 }, // mirror to mirror
   { u: 3, cap: 2, d: 3.8, auto: 1200 }, // field by field: plays on by itself into the cross-section
   { u: 4.2, cap: 3, s: 0.56, d: 8 }, // expose
-  { u: 4.85, cap: 3, s: 1.0, d: 3 }, // develop
-  { u: 5.5, cap: 4, s: 1.31, d: 2.8 }, // etch
-  { u: 5.95, cap: 4, s: 1.43, d: 1.8 }, // strip
-  { u: 6.5, cap: 4, s: 1.71, d: 2.8 }, // fill
-  { u: 7.0, cap: 4, s: 2.0, d: 2.6 }, // polish
-  { u: 7.6, cap: 5, s: 2.45, d: 2.8 }, // first new layers
-  { u: 8.2, cap: 5, s: 3.0, d: 2.8 }, // and again
+  { u: 4.85, cap: 3, s: 1.0, d: 4.4 }, // develop
+  { u: 5.5, cap: 4, s: 1.31, d: 4 }, // etch
+  { u: 5.95, cap: 4, s: 1.43, d: 2.8 }, // strip
+  { u: 6.5, cap: 4, s: 1.71, d: 4 }, // fill
+  { u: 7.0, cap: 4, s: 2.0, d: 3.8 }, // polish
+  { u: 7.6, cap: 5, s: 2.45, d: 4.6 }, // first new layers
+  { u: 8.2, cap: 5, s: 3.0, d: 6 }, // and again
 ];
 const LAST_U = STOPS[STOPS.length - 1].u;
 const SPAN = LAST_U + 0.4; // the entry takes the first unit, a short exit the rest

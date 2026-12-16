@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
 import { useState } from 'react';
-import { LAYERS, XS } from './CrossSection';
+import { GHOSTS, LAYERS, XS } from './CrossSection';
 
 /**
  * Around the cross-section, driven by the same `s` (0 → 3) as the drawing:
@@ -35,9 +35,9 @@ function useProcess(s: MotionValue<number>) {
     PHASES.forEach((p, i) => v >= p.from && (k = i));
     setPhase((p) => (p === k ? p : k));
     let n = 1;
-    for (const l of LAYERS) if (v >= l.start + 0.03) n = l.k;
+    for (const l of [...LAYERS, ...GHOSTS]) if (v >= l.start + 0.01) n = l.k;
     setLayer((p) => (p === n ? p : n));
-    const m = v >= 2.82;
+    const m = v >= 2.97;
     setMore((p) => (p === m ? p : m));
     const t = v > 0.01;
     setTurning((p) => (p === t ? p : t));
@@ -45,7 +45,11 @@ function useProcess(s: MotionValue<number>) {
   const cur = PHASES[phase];
   const text = cur
     ? cur.name === 'Repeat'
-      ? `Layer ${String(layer).padStart(2, '0')} is built on top${more ? ', and dozens more after it' : ''}`
+      ? more
+        ? 'And on and on: a modern GPU stacks dozens of layers'
+        : layer <= 6
+          ? `Layer ${String(layer).padStart(2, '0')}: the same steps again, one level higher`
+          : `Layer ${String(layer).padStart(2, '0')} … the stack keeps growing`
       : cur.text
     : turning
       ? 'The wafer turns on its side: a cut through one field'

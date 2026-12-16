@@ -131,8 +131,8 @@ export const LAYERS = [2, 3, 4, 5, 6].map((k, i) => {
   return { k, top, h, start: 2.08 + i * 0.15 };
 });
 function Layer({ k, top, h, start, s }: { k: number; top: number; h: number; start: number; s: MotionValue<number> }) {
-  const opacity = useTransform(s, [start, start + 0.07], [0, 1]);
-  const y = useTransform(s, [start, start + 0.11], [-30, 0]);
+  const opacity = useTransform(s, [start, start + 0.1], [0, 1]);
+  const y = useTransform(s, [start, start + 0.14], [-30, 0]);
   const along = k % 2 === 0; // even layers run along the section, odd ones across it
   const pitch = 34 + k * 8;
   const wires: [number, number][] = [];
@@ -155,6 +155,48 @@ function Layer({ k, top, h, start, s }: { k: number; top: number; h: number; sta
   );
 }
 
+/**
+ * After layer 06 the stack keeps going: thinner layers keep landing on top, faster and faster,
+ * while the view pulls back and the stack runs out of the frame. In the frame's own units
+ * (layer 06 ends at y ≈ 55 once the close-up is over).
+ */
+const STACK_TOP = 51;
+export const GHOSTS = Array.from({ length: 14 }, (_, i) => ({
+  k: 7 + i,
+  top: STACK_TOP - (i + 1) * 19,
+  start: 2.84 + i * 0.0085,
+}));
+function Ghost({ k, top, start, s }: { k: number; top: number; start: number; s: MotionValue<number> }) {
+  const fade = 1 - (k - 7) / 16; // higher layers fade, as if lost in the distance
+  const opacity = useTransform(s, [start, start + 0.02], [0, fade]);
+  const y = useTransform(s, [start, start + 0.03], [-16, 0]);
+  const along = k % 2 === 0;
+  return (
+    <motion.g style={{ opacity, y }}>
+      <rect x={X0} y={top} width={X1 - X0} height={15} fill={k % 2 ? XS.diel : XS.dielAlt} stroke={EDGE} strokeWidth={0.6} />
+      {along ? (
+        <>
+          <rect x={X0 + 14} y={top + 5} width={200 + (k % 3) * 20} height={5} fill="url(#xs-cu)" />
+          <rect x={X0 + 250 + (k % 3) * 10} y={top + 5} width={200 - (k % 3) * 20} height={5} fill="url(#xs-cu)" />
+        </>
+      ) : (
+        Array.from({ length: 9 }, (_, i) => <rect key={i} x={X0 + 22 + i * 52 + (k % 2) * 8} y={top + 2} width={18} height={11} fill="url(#xs-cu)" />)
+      )}
+    </motion.g>
+  );
+}
+function useStackZoom(s: MotionValue<number>) {
+  // pull back around the bottom of the drawing, so the stack climbs out of the frame
+  const ref = useRef<SVGGElement>(null);
+  const place = (v: number) => {
+    const z = lerp(v, 2.8, 2.98, 1, 0.56);
+    ref.current?.setAttribute('transform', `translate(${CX} 360) scale(${z}) translate(${-CX} -360)`);
+  };
+  useMotionValueEvent(s, 'change', place);
+  useEffect(() => place(s.get()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return ref;
+}
+
 /** thin corner marks hugging the drawing as it grows */
 function Corners({ s }: S) {
   const d = 14;
@@ -165,13 +207,14 @@ function Corners({ s }: S) {
   const bottom = BASE + 12;
   const tl = useTransform(top, (y) => `M${L + d} ${y} H${L} V${y + d}`);
   const tr = useTransform(top, (y) => `M${R - d} ${y} H${R} V${y + d}`);
+  const gone = useTransform(s, [2.76, 2.84], [1, 0]); // the stack outgrows the frame
   return (
-    <g stroke="rgba(255,255,255,0.22)" strokeWidth={0.8} fill="none" vectorEffect="non-scaling-stroke">
+    <motion.g stroke="rgba(255,255,255,0.22)" strokeWidth={0.8} fill="none" vectorEffect="non-scaling-stroke" style={{ opacity: gone }}>
       <motion.path d={tl} />
       <motion.path d={tr} />
       <path d={`M${L + d} ${bottom} H${L} V${bottom - d}`} />
       <path d={`M${R - d} ${bottom} H${R} V${bottom - d}`} />
-    </g>
+    </motion.g>
   );
 }
 
@@ -185,6 +228,8 @@ export default function CrossSection({ s }: S) {
   // close-up on the first layer, then pull back as the stack grows; kept centred in the frame
   const zoom = useTransform(s, [0.1, 2.05, 2.75], [1.2, 1.2, 1]);
   const lift = useTransform(s, [0.1, 2.05, 2.75], [-58, -58, -5]);
+  const stack = useStackZoom(s);
+  const topFade = useTransform(s, [2.86, 2.96], [0, 1]);
 
   // the frame hugs the drawing: the whole wafer first, then a short strip while there is
   // one layer, growing with the stack, so the text above and below stays close to it
@@ -221,12 +266,17 @@ export default function CrossSection({ s }: S) {
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <linearGradient id="xs-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.82" stopColor="#09090B" stopOpacity="1" />
+          <stop offset="1" stopColor="#09090B" stopOpacity="0" />
+        </linearGradient>
         <clipPath id="xs-frame">
           <rect x={X0} y={0} width={X1 - X0} height={H} />
         </clipPath>
       </defs>
 
       <motion.g style={{ opacity: section }}>
+       <g ref={stack}>
         <motion.g style={{ y: lift }}>
           <motion.g style={{ scale: zoom, transformOrigin: `${W / 2}px ${BASE}px` }}>
             <Corners s={s} />
@@ -258,7 +308,14 @@ export default function CrossSection({ s }: S) {
             ))}
           </motion.g>
         </motion.g>
+        {/* … and on, and on */}
+        {GHOSTS.map((g) => (
+          <Ghost key={g.k} {...g} s={s} />
+        ))}
+       </g>
       </motion.g>
+      {/* the stack runs out of the top of the frame */}
+      <motion.rect x={0} y={-400} width={W} height={470} fill="url(#xs-top)" style={{ opacity: topFade }} />
 
       <WaferFlip s={s} />
     </motion.svg>
